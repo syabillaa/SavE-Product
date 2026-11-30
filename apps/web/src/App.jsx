@@ -1,8 +1,8 @@
 import React from 'react'
-import { Dashboard } from "./pages/admin/Dashboard";
+import AppRoutes from './routes/AppRoutes'
 
 export const App = () => {
   return (
-    <div>App</div>
+    <AppRoutes/>
   )
 }

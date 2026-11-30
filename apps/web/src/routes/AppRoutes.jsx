@@ -1,7 +1,23 @@
-import React from 'react'
+import { Navigate, Route, Routes } from "react-router-dom";
 
-export const AppRoutes = () => {
+
+
+import AdminRoutes from "./AdminRoutes";
+import AdminLayout from "../layout/AdminLayout";
+
+const AppRoutes = () => {
   return (
-    <div>AppRoutes</div>
-  )
-}
+
+
+
+    // admin
+    <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
+      <Route path="/admin" element={<AdminLayout />}>
+        <Route index element={<AdminRoute />} />
+        <Route path="*" element={<AdminRoutes />} />
+      </Route>
+    </Route>
+  );
+};
+
+export default AppRoutes;
