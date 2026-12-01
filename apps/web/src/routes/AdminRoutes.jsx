@@ -1,10 +1,24 @@
 import { Routes, Route, Navigate } from "react-router-dom";
+import { Dashboard } from "../pages/admin/Dashboard";
+import { Produk } from "../pages/admin/Produk";
+import { Supplier } from "../pages/admin/Supplier";
+import { BarangMasuk } from "../pages/admin/BarangMasuk";
+import { BarangKeluar } from "../pages/admin/BarangKeluar";
+import { Profil } from "../pages/admin/Profil";
+import { Laporan } from "../pages/admin/Laporan";
 
 const AdminRoutes = () => {
   return (
     <Routes>
-      <Route index element={<Dashboard />} />
-      <Route path="dashboard" element={<Navigate to="/admin" replace />} />
+      <Route path="dashboard" element={<Dashboard />} />
+      <Route path="produk" element={<Produk />} />
+      <Route path="supplier" element={<Supplier />} />
+      <Route path="barang-masuk" element={<BarangMasuk />} />
+      <Route path="stok-keluar" element={<BarangKeluar />} />
+      <Route path="laporan" element={<Laporan />} />
+      <Route path="profil" element={<Profil />} />
+
+      <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
     </Routes>
   );
 };

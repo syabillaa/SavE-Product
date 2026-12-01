@@ -1,21 +1,89 @@
 // use prisma-8
 
-model User {
-  id        Int                @id @default(autoincrement())
-  email     String             @unique
-  username  String?
-  name      String?
-  posts     Post[]
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+// Sistem Informasi Pencatatan Stok Barang - Toko SavE Product
+// Simpan di: src/prisma/contract.prisma
+
+enum Role {
+  admin
+  pemilik
+  kepala_gudang
 }
 
-model Post {
-  id        Int                @id @default(autoincrement())
-  title     String
-  content   String?
-  author    User               @relation(fields: [authorId], references: [id])
-  authorId  Int
-  createdAt DateTime           @default(now()) @onCreate(now())
-  updatedAt temporal.UpdatedAt
+// Class User: aktor Admin, Pemilik, dan Kepala Gudang
+model User {
+  id           Int                                         @id @default(autoincrement())
+  nama         String(storage: varchar, length: 100)
+  username     String(storage: varchar, length: 50)        @unique
+  password     String(storage: varchar, length: 255)       // simpan hash bcrypt, bukan teks asli
+  role         Role
+  barang       Barang[]
+  barangMasuk  BarangMasuk[]
+  barangKeluar BarangKeluar[]
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@map("users")
+}
+
+// Class Barang: kode, nama, kategori, satuan, harga, stok
+model Barang {
+  kodeBarang   String(storage: varchar, length: 20)        @id @map("kode_barang")
+  namaBarang   String(storage: varchar, length: 100)       @map("nama_barang")
+  kategori     String(storage: varchar, length: 50)?
+  satuan       String(storage: varchar, length: 20)?
+  harga        Decimal(precision: 12, scale: 2)            @default(0)
+  stok         Int                                         @default(0) // notifikasi stok menipis jika <= 5
+  userId       Int                                         @map("user_id")
+  user         User                                        @relation(fields: [userId], references: [id])
+  barangMasuk  BarangMasuk[]
+  barangKeluar BarangKeluar[]
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@map("barang")
+}
+
+// Class Supplier: hanya berhubungan dengan BarangMasuk
+model Supplier {
+  kodeSupplier String(storage: varchar, length: 20)        @id @map("kode_supplier")
+  namaSupplier String(storage: varchar, length: 100)       @map("nama_supplier")
+  kontak       String(storage: varchar, length: 20)?
+  alamat       String?
+  barangMasuk  BarangMasuk[]
+  createdAt    temporal.CreatedAt
+  updatedAt    temporal.UpdatedAt
+
+  @@map("supplier")
+}
+
+// Class BarangMasuk: ID transaksi, tanggal, barang, supplier, jumlah masuk, keterangan
+model BarangMasuk {
+  id           Int                                         @id @default(autoincrement())
+  tanggal      DateTime                                    @default(now())
+  jumlah       Int
+  keterangan   String?
+  kodeBarang   String(storage: varchar, length: 20)        @map("kode_barang")
+  barang       Barang                                      @relation(fields: [kodeBarang], references: [kodeBarang])
+  kodeSupplier String(storage: varchar, length: 20)        @map("kode_supplier")
+  supplier     Supplier                                    @relation(fields: [kodeSupplier], references: [kodeSupplier])
+  userId       Int                                         @map("user_id")
+  user         User                                        @relation(fields: [userId], references: [id])
+  createdAt    temporal.CreatedAt
+
+  @@map("barang_masuk")
+}
+
+// Class BarangKeluar: ID transaksi, tanggal, barang, jumlah keluar, tujuan/keterangan
+model BarangKeluar {
+  id         Int                                           @id @default(autoincrement())
+  tanggal    DateTime                                      @default(now())
+  jumlah     Int
+  keterangan String?
+  kodeBarang String(storage: varchar, length: 20)          @map("kode_barang")
+  barang     Barang                                        @relation(fields: [kodeBarang], references: [kodeBarang])
+  userId     Int                                           @map("user_id")
+  user       User                                          @relation(fields: [userId], references: [id])
+  createdAt  temporal.CreatedAt
+
+  @@map("barang_keluar")
 }

@@ -73,20 +73,29 @@ const recentOrders = [
 ];
 
 const statusStyle = {
-  Menunggu: "bg-gray-100 text-gray-600",
-  Diproses: "bg-blue-50 text-blue-600",
-  Selesai: "bg-emerald-50 text-emerald-600",
+  Menunggu: "bg-[#e9edf5] text-slate-600",
+  Diproses: "bg-blue-700 text-white",
+  Selesai: "bg-emerald-100 text-emerald-700",
 };
+
+const card =
+  "rounded-3xl bg-[#e9edf5] p-6 shadow-[8px_8px_20px_#c3cad8,-8px_-8px_20px_#ffffff]";
+const metricCard = card + " flex items-center gap-4";
 
 export const Dashboard = () => {
   return (
-    <div className="space-y-6">
+    <div className="min-h-full space-y-8 bg-[#e9edf5] p-6">
+      <div>
+        <h1 className="text-2xl font-extrabold text-slate-900">Dashboard</h1>
+        <p className="text-sm text-slate-600">Ringkasan kondisi persediaan</p>
+      </div>
+
       {/* Kartu ringkasan */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map(({ label, value, icon: Icon, color }) => (
           <div
             key={label}
-            className="flex items-center gap-4 rounded-xl border border-gray-200 bg-white p-5"
+            className={metricCard}
           >
             <div className={`rounded-lg p-3 ${color}`}>
               <Icon className="h-6 w-6" />
@@ -101,25 +110,25 @@ export const Dashboard = () => {
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {/* Stok menipis */}
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <h3 className="mb-4 text-base font-semibold text-gray-800">
+        <div className={card}>
+          <h3 className="mb-4 text-lg font-bold text-slate-900">
             Stok Menipis
           </h3>
-          <ul className="divide-y divide-gray-100">
+          <ul className="divide-y divide-slate-300">
             {lowStock.map((item) => (
               <li
                 key={item.nama}
                 className="flex items-center justify-between py-3"
               >
                 <div>
-                  <p className="text-sm font-medium text-gray-800">
+                  <p className="text-sm font-semibold text-slate-900">
                     {item.nama}
                   </p>
-                  <p className="text-xs text-gray-500">
+                  <p className="text-xs text-slate-600">
                     Minimum: {item.minimum}
                   </p>
                 </div>
-                <span className="rounded-full bg-red-50 px-3 py-1 text-xs font-semibold text-red-600">
+                <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-semibold text-red-700">
                   Sisa {item.stok}
                 </span>
               </li>
@@ -128,14 +137,14 @@ export const Dashboard = () => {
         </div>
 
         {/* Pesanan terbaru */}
-        <div className="rounded-xl border border-gray-200 bg-white p-5">
-          <h3 className="mb-4 text-base font-semibold text-gray-800">
+        <div className={card}>
+          <h3 className="mb-4 text-lg font-bold text-slate-900">
             Pesanan Terbaru
           </h3>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-sm">
-              <thead>
-                <tr className="border-b border-gray-200 text-xs uppercase text-gray-500">
+              <thead className="text-slate-600">
+                <tr className="border-b border-slate-300 text-xs uppercase">
                   <th className="pb-2 pr-3">ID</th>
                   <th className="pb-2 pr-3">Pelanggan</th>
                   <th className="pb-2 pr-3">Produk</th>
@@ -143,15 +152,15 @@ export const Dashboard = () => {
                   <th className="pb-2">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-100">
+              <tbody className="divide-y divide-slate-300 text-slate-900">
                 {recentOrders.map((o) => (
                   <tr key={o.id}>
-                    <td className="py-3 pr-3 font-medium text-gray-800">
+                    <td className="py-3 pr-3 font-semibold text-slate-900">
                       {o.id}
                     </td>
-                    <td className="py-3 pr-3 text-gray-600">{o.pelanggan}</td>
-                    <td className="py-3 pr-3 text-gray-600">{o.produk}</td>
-                    <td className="py-3 pr-3 text-gray-600">{o.jumlah}</td>
+                    <td className="py-3 pr-3 text-slate-700">{o.pelanggan}</td>
+                    <td className="py-3 pr-3 text-slate-700">{o.produk}</td>
+                    <td className="py-3 pr-3 text-slate-700">{o.jumlah}</td>
                     <td className="py-3">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-semibold ${statusStyle[o.status]}`}

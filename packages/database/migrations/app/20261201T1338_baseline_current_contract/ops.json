@@ -1,0 +1,912 @@
+[
+  {
+    "id": "schema.public",
+    "label": "Create schema \"public\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres"
+    },
+    "precheck": [],
+    "execute": [
+      {
+        "description": "Create schema \"public\"",
+        "sql": "CREATE SCHEMA IF NOT EXISTS \"public\"",
+        "params": []
+      }
+    ],
+    "postcheck": []
+  },
+  {
+    "id": "table.barang",
+    "label": "Create table \"barang\"",
+    "summary": "Creates table \"barang\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "barang"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"barang\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"barang\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"barang\"",
+        "sql": "CREATE TABLE \"public\".\"barang\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"harga\" numeric(12,2) DEFAULT '0.00'::numeric(12,2) NOT NULL,\n  \"kategori\" character varying(50),\n  \"kode_barang\" character varying(20) NOT NULL,\n  \"nama_barang\" character varying(100) NOT NULL,\n  \"satuan\" character varying(20),\n  \"stok\" int4 DEFAULT 0 NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"user_id\" int4 NOT NULL,\n  PRIMARY KEY (\"kode_barang\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"barang\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"barang\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"barang\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.barang_keluar",
+    "label": "Create table \"barang_keluar\"",
+    "summary": "Creates table \"barang_keluar\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "barang_keluar"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"barang_keluar\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"barang_keluar\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"barang_keluar\"",
+        "sql": "CREATE TABLE \"public\".\"barang_keluar\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jumlah\" int4 NOT NULL,\n  \"keterangan\" text,\n  \"kode_barang\" character varying(20) NOT NULL,\n  \"tanggal\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"barang_keluar\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"barang_keluar\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.barang_masuk",
+    "label": "Create table \"barang_masuk\"",
+    "summary": "Creates table \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"barang_masuk\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"barang_masuk\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"barang_masuk\"",
+        "sql": "CREATE TABLE \"public\".\"barang_masuk\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"jumlah\" int4 NOT NULL,\n  \"keterangan\" text,\n  \"kode_barang\" character varying(20) NOT NULL,\n  \"kode_supplier\" character varying(20) NOT NULL,\n  \"tanggal\" timestamptz(3) DEFAULT (now()) NOT NULL,\n  \"user_id\" int4 NOT NULL,\n  PRIMARY KEY (\"id\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"barang_masuk\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"barang_masuk\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.supplier",
+    "label": "Create table \"supplier\"",
+    "summary": "Creates table \"supplier\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "supplier"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"supplier\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"supplier\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"supplier\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"supplier\"",
+        "sql": "CREATE TABLE \"public\".\"supplier\" (\n  \"alamat\" text,\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"kode_supplier\" character varying(20) NOT NULL,\n  \"kontak\" character varying(20),\n  \"nama_supplier\" character varying(100) NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  PRIMARY KEY (\"kode_supplier\")\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"supplier\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"supplier\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"supplier\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "table.users",
+    "label": "Create table \"users\"",
+    "summary": "Creates table \"users\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "table",
+        "name": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure table \"users\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "table \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create table \"users\"",
+        "sql": "CREATE TABLE \"public\".\"users\" (\n  \"createdAt\" timestamptz(3) NOT NULL,\n  \"id\" SERIAL NOT NULL,\n  \"nama\" character varying(100) NOT NULL,\n  \"password\" character varying(255) NOT NULL,\n  \"role\" text NOT NULL,\n  \"updatedAt\" timestamptz(3) NOT NULL,\n  \"username\" character varying(50) NOT NULL,\n  PRIMARY KEY (\"id\"),\n  CONSTRAINT \"users_role_check_e666e83e\" CHECK (\"role\" IN ('admin', 'pemilik', 'kepala_gudang'))\n)",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify table \"users\" exists",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3))) AS \"result\"",
+        "params": [
+          "\"public\".\"users\"",
+          "r",
+          "p"
+        ],
+        "expectation": {
+          "expects": "present",
+          "object": "table \"users\""
+        }
+      }
+    ]
+  },
+  {
+    "id": "unique.users.users_username_key",
+    "label": "Add unique constraint on \"users\" (username)",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "unique",
+        "name": "users_username_key",
+        "table": "users"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure constraint \"users_username_key\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "users_username_key",
+          "public",
+          "\"public\".\"users\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "constraint \"users_username_key\" on \"users\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add unique constraint \"users_username_key\"",
+        "sql": "ALTER TABLE \"public\".\"users\" ADD CONSTRAINT \"users_username_key\" UNIQUE (\"username\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify unique constraint \"users_username_key\" exists on (username)",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb)) AS \"result\"",
+        "params": [
+          "users_username_key",
+          "public",
+          "\"public\".\"users\"",
+          "u",
+          "[\"username\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang.barang_user_id_idx_6c952402",
+    "label": "Create index \"barang_user_id_idx_6c952402\" on \"barang\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_user_id_idx_6c952402",
+        "table": "barang"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"barang_user_id_idx_6c952402\" ON \"public\".\"barang\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_user_id_idx_6c952402\" exists on \"barang\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"barang\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang_keluar.barang_keluar_kode_barang_idx_3795f62c",
+    "label": "Create index \"barang_keluar_kode_barang_idx_3795f62c\" on \"barang_keluar\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_keluar_kode_barang_idx_3795f62c",
+        "table": "barang_keluar"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_keluar_kode_barang_idx_3795f62c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar_kode_barang_idx_3795f62c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_keluar_kode_barang_idx_3795f62c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_keluar_kode_barang_idx_3795f62c\"",
+        "sql": "CREATE INDEX \"barang_keluar_kode_barang_idx_3795f62c\" ON \"public\".\"barang_keluar\" (\"kode_barang\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_keluar_kode_barang_idx_3795f62c\" exists on \"barang_keluar\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar_kode_barang_idx_3795f62c\"",
+          "i",
+          "I",
+          "\"public\".\"barang_keluar\"",
+          "btree",
+          "[\"kode_barang\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang_keluar.barang_keluar_user_id_idx_6c952402",
+    "label": "Create index \"barang_keluar_user_id_idx_6c952402\" on \"barang_keluar\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_keluar_user_id_idx_6c952402",
+        "table": "barang_keluar"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_keluar_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_keluar_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_keluar_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"barang_keluar_user_id_idx_6c952402\" ON \"public\".\"barang_keluar\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_keluar_user_id_idx_6c952402\" exists on \"barang_keluar\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_keluar_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"barang_keluar\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang_masuk.barang_masuk_kode_barang_idx_3795f62c",
+    "label": "Create index \"barang_masuk_kode_barang_idx_3795f62c\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_masuk_kode_barang_idx_3795f62c",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_masuk_kode_barang_idx_3795f62c\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_kode_barang_idx_3795f62c\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_masuk_kode_barang_idx_3795f62c\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_masuk_kode_barang_idx_3795f62c\"",
+        "sql": "CREATE INDEX \"barang_masuk_kode_barang_idx_3795f62c\" ON \"public\".\"barang_masuk\" (\"kode_barang\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_masuk_kode_barang_idx_3795f62c\" exists on \"barang_masuk\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_kode_barang_idx_3795f62c\"",
+          "i",
+          "I",
+          "\"public\".\"barang_masuk\"",
+          "btree",
+          "[\"kode_barang\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang_masuk.barang_masuk_kode_supplier_idx_cc4a4dea",
+    "label": "Create index \"barang_masuk_kode_supplier_idx_cc4a4dea\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_masuk_kode_supplier_idx_cc4a4dea",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_masuk_kode_supplier_idx_cc4a4dea\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_kode_supplier_idx_cc4a4dea\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_masuk_kode_supplier_idx_cc4a4dea\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_masuk_kode_supplier_idx_cc4a4dea\"",
+        "sql": "CREATE INDEX \"barang_masuk_kode_supplier_idx_cc4a4dea\" ON \"public\".\"barang_masuk\" (\"kode_supplier\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_masuk_kode_supplier_idx_cc4a4dea\" exists on \"barang_masuk\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_kode_supplier_idx_cc4a4dea\"",
+          "i",
+          "I",
+          "\"public\".\"barang_masuk\"",
+          "btree",
+          "[\"kode_supplier\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "index.barang_masuk.barang_masuk_user_id_idx_6c952402",
+    "label": "Create index \"barang_masuk_user_id_idx_6c952402\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "index",
+        "name": "barang_masuk_user_id_idx_6c952402",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure index \"barang_masuk_user_id_idx_6c952402\" does not exist",
+        "sql": "SELECT (to_regclass($1)) IS NULL AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_user_id_idx_6c952402\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "index \"barang_masuk_user_id_idx_6c952402\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "create index \"barang_masuk_user_id_idx_6c952402\"",
+        "sql": "CREATE INDEX \"barang_masuk_user_id_idx_6c952402\" ON \"public\".\"barang_masuk\" (\"user_id\")",
+        "params": []
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify index \"barang_masuk_user_id_idx_6c952402\" exists on \"barang_masuk\" with the planned definition",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_class\" AS \"c\" INNER JOIN \"pg_index\" AS \"i\" ON \"i\".\"indexrelid\" = \"c\".\"oid\" INNER JOIN \"pg_am\" AS \"m\" ON \"m\".\"oid\" = \"c\".\"relam\" WHERE (\"c\".\"oid\" = to_regclass($1) AND (\"c\".\"relkind\" = $2 OR \"c\".\"relkind\" = $3) AND \"i\".\"indrelid\" = to_regclass($4) AND NOT (\"i\".\"indisunique\") AND \"m\".\"amname\" = $5 AND (\"i\".\"indexprs\" IS NULL AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"i\".\"indkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"i\".\"indrelid\" AND key_attribute.attnum = key_column.attnum) = ($6)::jsonb) AND \"i\".\"indpred\" IS NULL)) AS \"result\"",
+        "params": [
+          "\"public\".\"barang_masuk_user_id_idx_6c952402\"",
+          "i",
+          "I",
+          "\"public\".\"barang_masuk\"",
+          "btree",
+          "[\"user_id\"]"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang.barang_user_id_fkey",
+    "label": "Add foreign key \"barang_user_id_fkey\" on \"barang\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_user_id_fkey",
+        "table": "barang"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_user_id_fkey",
+          "public",
+          "\"public\".\"barang\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_user_id_fkey\" on \"barang\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang\"\nADD CONSTRAINT \"barang_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_user_id_fkey",
+          "public",
+          "\"public\".\"barang\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang_keluar.barang_keluar_kode_barang_fkey",
+    "label": "Add foreign key \"barang_keluar_kode_barang_fkey\" on \"barang_keluar\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_keluar_kode_barang_fkey",
+        "table": "barang_keluar"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_keluar_kode_barang_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_keluar_kode_barang_fkey",
+          "public",
+          "\"public\".\"barang_keluar\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_keluar_kode_barang_fkey\" on \"barang_keluar\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_keluar_kode_barang_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang_keluar\"\nADD CONSTRAINT \"barang_keluar_kode_barang_fkey\"\nFOREIGN KEY (\"kode_barang\")\nREFERENCES \"public\".\"barang\" (\"kode_barang\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_keluar_kode_barang_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_keluar_kode_barang_fkey",
+          "public",
+          "\"public\".\"barang_keluar\"",
+          "f",
+          "[\"kode_barang\"]",
+          "\"public\".\"barang\"",
+          "[\"kode_barang\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang_keluar.barang_keluar_user_id_fkey",
+    "label": "Add foreign key \"barang_keluar_user_id_fkey\" on \"barang_keluar\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_keluar_user_id_fkey",
+        "table": "barang_keluar"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_keluar_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_keluar_user_id_fkey",
+          "public",
+          "\"public\".\"barang_keluar\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_keluar_user_id_fkey\" on \"barang_keluar\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_keluar_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang_keluar\"\nADD CONSTRAINT \"barang_keluar_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_keluar_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_keluar_user_id_fkey",
+          "public",
+          "\"public\".\"barang_keluar\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang_masuk.barang_masuk_kode_barang_fkey",
+    "label": "Add foreign key \"barang_masuk_kode_barang_fkey\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_masuk_kode_barang_fkey",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_masuk_kode_barang_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_masuk_kode_barang_fkey",
+          "public",
+          "\"public\".\"barang_masuk\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_masuk_kode_barang_fkey\" on \"barang_masuk\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_masuk_kode_barang_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang_masuk\"\nADD CONSTRAINT \"barang_masuk_kode_barang_fkey\"\nFOREIGN KEY (\"kode_barang\")\nREFERENCES \"public\".\"barang\" (\"kode_barang\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_masuk_kode_barang_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_masuk_kode_barang_fkey",
+          "public",
+          "\"public\".\"barang_masuk\"",
+          "f",
+          "[\"kode_barang\"]",
+          "\"public\".\"barang\"",
+          "[\"kode_barang\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang_masuk.barang_masuk_kode_supplier_fkey",
+    "label": "Add foreign key \"barang_masuk_kode_supplier_fkey\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_masuk_kode_supplier_fkey",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_masuk_kode_supplier_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_masuk_kode_supplier_fkey",
+          "public",
+          "\"public\".\"barang_masuk\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_masuk_kode_supplier_fkey\" on \"barang_masuk\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_masuk_kode_supplier_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang_masuk\"\nADD CONSTRAINT \"barang_masuk_kode_supplier_fkey\"\nFOREIGN KEY (\"kode_supplier\")\nREFERENCES \"public\".\"supplier\" (\"kode_supplier\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_masuk_kode_supplier_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_masuk_kode_supplier_fkey",
+          "public",
+          "\"public\".\"barang_masuk\"",
+          "f",
+          "[\"kode_supplier\"]",
+          "\"public\".\"supplier\"",
+          "[\"kode_supplier\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  },
+  {
+    "id": "foreignKey.barang_masuk.barang_masuk_user_id_fkey",
+    "label": "Add foreign key \"barang_masuk_user_id_fkey\" on \"barang_masuk\"",
+    "operationClass": "additive",
+    "target": {
+      "id": "postgres",
+      "details": {
+        "schema": "public",
+        "objectType": "foreignKey",
+        "name": "barang_masuk_user_id_fkey",
+        "table": "barang_masuk"
+      }
+    },
+    "precheck": [
+      {
+        "description": "ensure FK \"barang_masuk_user_id_fkey\" does not exist",
+        "sql": "SELECT NOT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3))) AS \"result\"",
+        "params": [
+          "barang_masuk_user_id_fkey",
+          "public",
+          "\"public\".\"barang_masuk\""
+        ],
+        "expectation": {
+          "expects": "absent",
+          "object": "FK \"barang_masuk_user_id_fkey\" on \"barang_masuk\""
+        }
+      }
+    ],
+    "execute": [
+      {
+        "description": "add FK \"barang_masuk_user_id_fkey\"",
+        "sql": "ALTER TABLE \"public\".\"barang_masuk\"\nADD CONSTRAINT \"barang_masuk_user_id_fkey\"\nFOREIGN KEY (\"user_id\")\nREFERENCES \"public\".\"users\" (\"id\")"
+      }
+    ],
+    "postcheck": [
+      {
+        "description": "verify FK \"barang_masuk_user_id_fkey\" exists with the planned columns, referenced table and actions",
+        "sql": "SELECT EXISTS (SELECT 1 AS \"one\" FROM \"pg_constraint\" AS \"c\" INNER JOIN \"pg_namespace\" AS \"n\" ON \"n\".\"oid\" = \"c\".\"connamespace\" WHERE (\"c\".\"conname\" = $1 AND \"n\".\"nspname\" = $2 AND \"c\".\"conrelid\" = to_regclass($3) AND \"c\".\"contype\" = $4 AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"conkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"conrelid\" AND key_attribute.attnum = key_column.attnum) = ($5)::jsonb AND \"c\".\"confrelid\" = to_regclass($6) AND (SELECT coalesce(jsonb_agg(key_attribute.attname ORDER BY key_column.position), '[]'::jsonb) FROM unnest(\"c\".\"confkey\"::int2[]) WITH ORDINALITY AS key_column(attnum, position) JOIN pg_attribute key_attribute ON key_attribute.attrelid = \"c\".\"confrelid\" AND key_attribute.attnum = key_column.attnum) = ($7)::jsonb AND \"c\".\"confdeltype\" = $8 AND \"c\".\"confupdtype\" = $9)) AS \"result\"",
+        "params": [
+          "barang_masuk_user_id_fkey",
+          "public",
+          "\"public\".\"barang_masuk\"",
+          "f",
+          "[\"user_id\"]",
+          "\"public\".\"users\"",
+          "[\"id\"]",
+          "a",
+          "a"
+        ]
+      }
+    ]
+  }
+]
