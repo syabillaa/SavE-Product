@@ -1,82 +1,84 @@
-import React from "react";
 import { NavLink, useNavigate } from "react-router-dom";
 import {
-  LayoutDashboard,
-  Package,
-  Truck,
-  PackagePlus,
-  PackageMinus,
   FileText,
+  LayoutDashboard,
   LogOut,
+  Package,
+  PackageMinus,
+  PackagePlus,
+  ScanLine,
+  Truck,
+  UserCircle,
 } from "lucide-react";
+import { getMenuForRole } from "../auth/permissions";
+import { ROLE_LABELS } from "../auth/roleLabels";
+import { BrandLogo } from "./BrandLogo";
 
-const menuItems = [
-  { label: "Dashboard", path: "/admin/dashboard", icon: LayoutDashboard },
-  { label: "Data Barang", path: "/admin/produk", icon: Package },
-  { label: "Supplier", path: "/admin/supplier", icon: Truck },
-  { label: "Barang Masuk", path: "/admin/barang-masuk", icon: PackagePlus },
-  { label: "Barang Keluar", path: "/admin/stok-keluar", icon: PackageMinus },
-  { label: "Laporan", path: "/admin/laporan", icon: FileText },
-];
+const icons = {
+  dashboard: LayoutDashboard,
+  produk: Package,
+  supplier: Truck,
+  masuk: PackagePlus,
+  keluar: PackageMinus,
+  scan: ScanLine,
+  laporan: FileText,
+  profil: UserCircle,
+};
 
-const raised = "shadow-[5px_5px_12px_#c3cad8,-5px_-5px_12px_#ffffff]";
-
-export const SidebarAdmin = () => {
+export const SidebarAdmin = ({ drawerOpen = false, onNavigate }) => {
   const navigate = useNavigate();
-  const nama = localStorage.getItem("nama") || "Admin";
+  const role = localStorage.getItem("role") || "admin";
+  const nama = localStorage.getItem("nama") || "Pengguna";
+  const items = getMenuForRole(role);
 
   const handleLogout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("role");
-    localStorage.removeItem("nama");
+    ["token", "role", "nama"].forEach((key) => localStorage.removeItem(key));
     navigate("/login", { replace: true });
+    onNavigate?.();
   };
 
   return (
-    <aside className="m-4 flex h-[calc(100vh-2rem)] w-64 shrink-0 flex-col rounded-[28px] bg-[#e9edf5] px-4 py-6 shadow-[10px_10px_24px_#c3cad8,-10px_-10px_24px_#ffffff]">
-      {/* Header */}
-      <h1 className="text-center text-lg font-extrabold text-slate-900">
-        SavE <span className="text-blue-700">Product</span>
-      </h1>
+    <aside
+      aria-label="Navigasi utama"
+      className={`neu-card neu-card-static fixed inset-y-3 left-3 z-40 m-0 flex w-[min(18rem,calc(100vw-1.5rem))] shrink-0 flex-col p-5 transition-transform duration-200 ease-out md:static md:m-4 md:h-[calc(100dvh-2rem)] md:w-64 md:translate-x-0 ${
+        drawerOpen ? "translate-x-0" : "-translate-x-[120%] md:translate-x-0"
+      }`}
+    >
+      <div className="text-center">
+        <BrandLogo size="sm" />
+      </div>
 
-      {/* Profil */}
-      <div className="mt-6 flex flex-col items-center gap-2">
-        <div
-          className={`flex h-16 w-16 items-center justify-center rounded-full text-2xl font-extrabold text-blue-700 ${raised}`}
-        >
+      <div className="neu-card mt-6 flex flex-col items-center gap-2 p-4 text-center">
+        <div className="grid h-14 w-14 place-items-center rounded-full bg-blue-600 text-xl font-bold text-white">
           {nama.charAt(0).toUpperCase()}
         </div>
         <p className="font-bold text-slate-900">{nama}</p>
-        <p className="text-xs text-slate-600">Panel Admin</p>
+        <p className="text-xs text-slate-600">{ROLE_LABELS[role] || "Pengguna"}</p>
       </div>
 
-      {/* Menu */}
-      <nav className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto p-2">
-        {menuItems.map(({ label, path, icon: Icon }) => (
-          <NavLink
-            key={path}
-            to={path}
-            className={({ isActive }) =>
-              `flex items-center gap-3 rounded-full px-4 py-3 text-sm font-semibold transition ${
-                isActive
-                  ? `bg-blue-700 text-white ${raised}`
-                  : "text-slate-800 hover:shadow-[inset_3px_3px_7px_#c3cad8,inset_-3px_-3px_7px_#ffffff]"
-              }`
-            }
-          >
-            <Icon className="h-5 w-5" />
-            {label}
-          </NavLink>
-        ))}
+      <nav className="mt-6 min-h-0 flex-1 space-y-2 overflow-y-auto p-1">
+        {items.map(({ label, path, icon }) => {
+          const Icon = icons[icon];
+          return (
+            <NavLink
+              key={path}
+              to={path}
+              onClick={onNavigate}
+              className="nav-item flex items-center gap-3 px-4 py-3 text-sm font-semibold"
+            >
+              <Icon aria-hidden="true" className="h-5 w-5 shrink-0" />
+              {label}
+            </NavLink>
+          );
+        })}
       </nav>
 
-      {/* Logout */}
       <button
         type="button"
         onClick={handleLogout}
-        className={`mt-4 flex w-full items-center justify-center gap-3 rounded-2xl py-3 text-sm font-bold text-slate-900 transition active:shadow-[inset_3px_3px_7px_#c3cad8,inset_-3px_-3px_7px_#ffffff] ${raised}`}
+        className="nav-item mt-4 flex w-full items-center justify-center gap-3 p-3 text-sm font-bold"
       >
-        <LogOut className="h-5 w-5" />
+        <LogOut aria-hidden="true" className="h-5 w-5" />
         Keluar
       </button>
     </aside>

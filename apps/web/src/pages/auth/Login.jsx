@@ -1,55 +1,17 @@
-import React, { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useState } from "react";
 import { Eye, EyeOff, AlertCircle } from "lucide-react";
 import { dashboardPath } from "../../components/ProtectRoutes";
+import { useSplashTransition } from "../../components/SplashTransition";
+import { BrandLogo } from "../../components/BrandLogo";
 
-const API_URL = import.meta.env.VITE_API_URL || "http://localhost:3000";
-
-const Logo = () => (
-  <div className="flex items-center gap-2">
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 18 18"
-      fill="white"
-      aria-hidden="true"
-    >
-      <rect x="0" y="3" width="3" height="12" rx="1" />
-      <rect x="7" y="0" width="3" height="18" rx="1" />
-      <rect x="14" y="5" width="3" height="8" rx="1" />
-    </svg>
-    <span className="text-lg font-semibold tracking-tight text-white">
-      SavE Product
-    </span>
-  </div>
-);
-
-const BackgroundLines = () => (
-  <svg
-    className="pointer-events-none absolute inset-0 h-full w-full"
-    viewBox="0 0 1000 600"
-    preserveAspectRatio="xMidYMid slice"
-    aria-hidden="true"
-  >
-    <polygon points="620,0 1000,0 1000,330" fill="white" opacity="0.02" />
-    <polygon points="0,250 0,600 430,600" fill="white" opacity="0.02" />
-
-    <g stroke="white" strokeWidth="1" opacity="0.14">
-      <line x1="620" y1="50" x2="1000" y2="300" />
-      <line x1="720" y1="40" x2="1000" y2="215" />
-      <line x1="800" y1="0" x2="1000" y2="125" />
-    </g>
-
-    <g stroke="white" strokeWidth="1" opacity="0.14">
-      <line x1="0" y1="270" x2="480" y2="600" />
-      <line x1="0" y1="330" x2="340" y2="600" />
-      <line x1="0" y1="400" x2="220" y2="600" />
-    </g>
-  </svg>
-);
+// Pada dev, gunakan proxy Vite agar request tidak tergantung hostname browser
+// (localhost vs 127.0.0.1) dan tidak terkena CORS. Production tetap memakai API_URL.
+const API_URL = import.meta.env.DEV
+  ? ""
+  : import.meta.env.VITE_API_URL || "http://localhost:3000";
 
 export const Login = () => {
-  const navigate = useNavigate();
+  const { active: transitioning, startSplash } = useSplashTransition();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -58,6 +20,7 @@ export const Login = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (loading || transitioning) return;
     setError("");
 
     if (!username.trim() || !password) {
@@ -67,21 +30,49 @@ export const Login = () => {
 
     setLoading(true);
     try {
-      const res = await fetch(`${API_URL}/api/auth/login`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ username: username.trim(), password }),
-      });
+      let res;
+      try {
+        res = await fetch(`${API_URL}/api/auth/login`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ username: username.trim(), password }),
+        });
+      } catch (error) {
+        console.error("Login fetch gagal:", error);
+        setError(
+          "Tidak dapat terhubung ke server. Pastikan backend sudah berjalan (pnpm --filter database dev).",
+        );
+        return;
+      }
 
-      const data = await res.json().catch(() => ({}));
+      let data = {};
+      let hasJson = false;
+      try {
+        data = await res.json();
+        hasJson = true;
+      } catch {
+        // Respons non-JSON ditangani sesuai status HTTP di bawah.
+      }
 
       if (res.status === 401) {
-        setError("Username atau password salah");
+        setError("Username atau password salah.");
         return;
       }
 
       if (!res.ok) {
-        setError(data.message || data.error || "Gagal masuk. Coba lagi.");
+        console.error("Login mendapat respons error:", {
+          status: res.status,
+          statusText: res.statusText,
+          body: hasJson ? data : "Respons bukan JSON",
+        });
+
+        if ([500, 502, 503, 504].includes(res.status) && !hasJson) {
+          setError(
+            "Tidak dapat terhubung ke server. Pastikan backend sudah berjalan (pnpm --filter database dev).",
+          );
+        } else {
+          setError("Terjadi kesalahan saat login. Silakan coba lagi.");
+        }
         return;
       }
 
@@ -94,49 +85,49 @@ export const Login = () => {
       localStorage.setItem("token", data.token);
       localStorage.setItem("role", role);
       localStorage.setItem("nama", data.user.nama);
-      navigate(dashboardPath[role], { replace: true });
-    } catch {
-      setError("Server tidak dapat dihubungi");
+      startSplash(role);
+    } catch (error) {
+      console.error("Terjadi error saat memproses login:", error);
+      setError("Terjadi kesalahan saat login. Silakan coba lagi.");
     } finally {
       setLoading(false);
     }
   };
 
   const inputClass =
-    "w-full rounded-md border border-[#2f3036] bg-[#1f2024] px-3 py-3 text-sm text-gray-200 placeholder-gray-500 outline-none transition focus:border-blue-500 focus:ring-1 focus:ring-blue-500";
+    "neu-inset min-h-12 w-full rounded-xl border border-slate-300 px-4 py-3 text-[15px] text-slate-900 placeholder:text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-blue-600";
 
   return (
-    <div className="relative flex min-h-screen flex-col overflow-hidden bg-[#131417] text-white">
-      <BackgroundLines />
-
-      <header className="relative z-10 flex justify-center pt-8">
-        <Logo />
+    <div className="flex min-h-screen flex-col bg-[#e9edf5] text-slate-900">
+      <header className="flex justify-center px-4 pt-8">
+        <BrandLogo size="md" />
       </header>
 
-      <main className="relative z-10 flex flex-1 items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md rounded-md border border-[#2a2b30] bg-[#1b1c20] px-8 py-8 shadow-2xl">
+      <main className="flex flex-1 items-center justify-center px-4 py-10">
+        <div className="neu-card neu-card-static w-full max-w-md p-6 sm:p-8">
           <div className="mb-8 text-center">
-            <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+            <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
               Selamat datang kembali
             </p>
-            <h1 className="mt-1 text-2xl font-semibold text-white">
+            <h1 className="mt-1 text-2xl font-semibold text-slate-900">
               Masuk ke akun Anda
             </h1>
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             {error && (
-              <div className="flex items-center gap-2 rounded-md border border-red-500/20 bg-red-500/10 px-3 py-2 text-sm text-red-400">
+              <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-3 py-2 text-sm text-red-800">
                 <AlertCircle className="h-4 w-4 shrink-0" />
                 {error}
               </div>
             )}
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-200">
+              <label htmlFor="login-username" className="mb-2 block text-sm font-semibold text-slate-700">
                 Username
               </label>
               <input
+                id="login-username"
                 type="text"
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
@@ -147,22 +138,23 @@ export const Login = () => {
             </div>
 
             <div>
-              <label className="mb-2 block text-sm font-medium text-gray-200">
+              <label htmlFor="login-password" className="mb-2 block text-sm font-semibold text-slate-700">
                 Password
               </label>
               <div className="relative">
                 <input
+                  id="login-password"
                   type={showPassword ? "text" : "password"}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="Masukkan password"
                   autoComplete="current-password"
-                  className={`${inputClass} pr-11`}
+                  className={`${inputClass} pr-12`}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 transition hover:text-gray-300"
+                  className="nav-item absolute right-2 top-1/2 -translate-y-1/2 p-2"
                   aria-label={
                     showPassword ? "Sembunyikan password" : "Tampilkan password"
                   }
@@ -178,10 +170,14 @@ export const Login = () => {
 
             <button
               type="submit"
-              disabled={loading}
-              className="w-full rounded-md bg-blue-500 py-3 text-sm font-medium text-white transition hover:bg-blue-600 disabled:cursor-not-allowed disabled:opacity-60"
+              disabled={loading || transitioning}
+              className="neu-btn-primary w-full px-4 py-3 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {loading ? "Memproses..." : "Masuk sekarang"}
+              {loading
+                ? "Memproses..."
+                : transitioning
+                  ? "Menyiapkan dashboard..."
+                  : "Masuk sekarang"}
             </button>
           </form>
         </div>

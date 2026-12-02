@@ -1,5 +1,6 @@
 import React from "react";
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate, Outlet, useLocation } from "react-router-dom";
+import { canAccessPath } from "../auth/permissions";
 
 export const dashboardPath = {
   admin: "/admin/dashboard",
@@ -7,7 +8,8 @@ export const dashboardPath = {
   kepala_gudang: "/gudang/dashboard",
 };
 
-export const ProtectRoutes = ({ allowedRoles = [] }) => {
+export const ProtectRoutes = () => {
+  const { pathname } = useLocation();
   const token = localStorage.getItem("token");
   const role = localStorage.getItem("role");
 
@@ -24,8 +26,8 @@ export const ProtectRoutes = ({ allowedRoles = [] }) => {
     return <Navigate to="/login" replace />;
   }
 
-  // Role tidak sesuai halaman, arahkan ke dashboard role-nya sendiri
-  if (!allowedRoles.includes(role)) {
+  // Tolak route yang tidak diizinkan untuk role aktif.
+  if (!canAccessPath(role, pathname)) {
     return <Navigate to={dashboardPath[role]} replace />;
   }
 

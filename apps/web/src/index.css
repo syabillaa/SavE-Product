@@ -1,1 +1,285 @@
 @import "tailwindcss";
+
+:root {
+  --app-bg: #e9edf5;
+  --surface: #eef2f9;
+  --raised: 8px 8px 18px rgba(163, 177, 198, 0.55),
+    -8px -8px 18px rgba(255, 255, 255, 0.9);
+  --raised-sm: 4px 4px 10px rgba(163, 177, 198, 0.5),
+    -4px -4px 10px rgba(255, 255, 255, 0.9);
+  --inset: inset 4px 4px 10px rgba(163, 177, 198, 0.5),
+    inset -4px -4px 10px rgba(255, 255, 255, 0.9);
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  background: var(--app-bg);
+  color: #0f172a;
+  font-family: Inter, system-ui, sans-serif;
+}
+
+.neu-card {
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--raised);
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out;
+}
+
+.neu-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 10px 10px 22px rgba(163, 177, 198, 0.6),
+    -10px -10px 22px rgba(255, 255, 255, 0.95);
+}
+
+.neu-card-static:hover {
+  transform: none;
+  box-shadow: 10px 10px 22px rgba(163, 177, 198, 0.6),
+    -10px -10px 22px rgba(255, 255, 255, 0.95);
+}
+
+a.neu-card:focus-visible,
+button.neu-card:focus-visible,
+.neu-card[tabindex]:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+.neu-inset {
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-radius: 14px;
+  background: var(--app-bg);
+  box-shadow: var(--inset);
+}
+
+.neu-inset:focus-visible,
+.neu-btn:focus-visible,
+.neu-btn-primary:focus-visible,
+.nav-item:focus-visible,
+button:focus-visible,
+a[href]:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 3px solid #2563eb;
+  outline-offset: 3px;
+}
+
+button:not(:disabled),
+a[href] {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out,
+    color 200ms ease-out, background-color 200ms ease-out;
+}
+
+button:not(:disabled):hover,
+a[href]:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--raised-sm);
+}
+
+.neu-btn,
+.neu-btn-primary,
+.nav-item {
+  transition: transform 200ms ease-out, box-shadow 200ms ease-out,
+    color 200ms ease-out, background-color 200ms ease-out, opacity 200ms ease-out;
+}
+
+.neu-btn {
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--raised-sm);
+}
+
+.neu-btn-primary {
+  border-radius: 14px;
+  background: #2563eb;
+  color: #fff;
+}
+
+.neu-btn-primary:hover {
+  background: #1d4ed8;
+}
+
+/* Kelas bersama sidebar dan kontrol header agar efek hover tetap identik. */
+.nav-item {
+  border-radius: 14px;
+  color: #334155;
+}
+
+.nav-item:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--raised-sm);
+  color: #2563eb;
+}
+
+.nav-item:active,
+.nav-item[aria-current="page"],
+.nav-item[aria-expanded="true"] {
+  transform: translateY(0);
+  box-shadow: var(--inset);
+  color: #2563eb;
+}
+
+.page-enter {
+  animation: page-fade-in 200ms ease-out both;
+}
+
+.menu-popover {
+  animation: menu-enter 180ms ease-out both;
+}
+
+.splash-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--app-bg);
+  animation: splash-overlay 1600ms ease-out both;
+}
+
+.splash-transition__brand {
+  color: #0f172a;
+  font-size: clamp(2rem, 8vw, 4rem);
+  font-weight: 800;
+  letter-spacing: -0.06em;
+  animation: splash-brand 1600ms ease-out both;
+}
+
+.splash-transition__brand span {
+  color: #2563eb;
+}
+
+@keyframes page-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes menu-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes splash-brand {
+  0% { opacity: 0; transform: scale(.85); }
+  37.5% { opacity: 1; transform: scale(1); }
+  75% { opacity: 0; transform: scale(1.6); }
+  100% { opacity: 0; transform: scale(1.6); }
+}
+
+@keyframes splash-overlay {
+  0% { opacity: 0; }
+  10% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+
+  .nav-item:hover {
+    transform: none;
+  }
+
+  button:not(:disabled):hover,
+  a[href]:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .neu-card:hover,
+  .neu-card-static:hover {
+    transform: none;
+    box-shadow: var(--raised);
+  }
+
+  .splash-transition,
+  .splash-transition__brand {
+    animation: splash-fade 300ms ease-out both !important;
+  }
+}
+
+@keyframes splash-fade {
+  0% { opacity: 0; }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+
+  .qr-print-area,
+  .qr-print-area *,
+  .qr-print-page,
+  .qr-print-page *,
+  .report-print-area,
+  .report-print-area * {
+    visibility: visible !important;
+  }
+
+  .qr-print-area,
+  .qr-print-page {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: auto !important;
+    overflow: visible !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+
+  .qr-print-controls {
+    display: none !important;
+  }
+
+  .report-print-controls {
+    display: none !important;
+  }
+
+  .report-print-area {
+    position: static !important;
+    inset: auto !important;
+    width: auto !important;
+    height: auto !important;
+    overflow: visible !important;
+    padding: 0 !important;
+    background: white !important;
+    box-shadow: none !important;
+  }
+
+  .report-print-area .neu-card {
+    break-inside: avoid;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+
+  .qr-label-grid {
+    display: grid !important;
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 10mm !important;
+  }
+
+  .qr-label {
+    break-inside: avoid;
+    border: 1px solid #cbd5e1 !important;
+    box-shadow: none !important;
+  }
+}
