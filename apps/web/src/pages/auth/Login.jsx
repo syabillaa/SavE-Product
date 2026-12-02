@@ -99,15 +99,14 @@ export const Login = () => {
 
   return (
     <div className="flex min-h-screen flex-col bg-[#e9edf5] text-slate-900">
-      <header className="flex justify-center px-4 pt-8">
-        <BrandLogo size="md" />
-      </header>
-
-      <main className="flex flex-1 items-center justify-center px-4 py-10">
+      <main className="flex flex-1 flex-col items-center justify-center px-4 py-8">
+        <header className="mb-5 flex justify-center">
+          <BrandLogo size="md" />
+        </header>
         <div className="neu-card neu-card-static w-full max-w-md p-6 sm:p-8">
           <div className="mb-8 text-center">
             <p className="text-xs font-medium uppercase tracking-wide text-slate-600">
-              Selamat datang kembali
+              Selamat datang
             </p>
             <h1 className="mt-1 text-2xl font-semibold text-slate-900">
               Masuk ke akun Anda
