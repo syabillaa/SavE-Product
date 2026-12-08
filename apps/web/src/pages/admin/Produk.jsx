@@ -13,7 +13,6 @@ const formKosong = {
   namaBarang: "",
   kategori: "",
   satuan: "",
-  stok: "",
   minimumStok: String(MIN_STOK),
 };
 
@@ -85,7 +84,6 @@ export const Produk = () => {
       namaBarang: item.namaBarang,
       kategori: item.kategori,
       satuan: item.satuan,
-      stok: String(item.stok),
       minimumStok: String(item.minimumStok ?? MIN_STOK),
     });
     setError("");
@@ -105,15 +103,14 @@ export const Produk = () => {
     const namaBarang = form.namaBarang.trim();
     const kategori = form.kategori.trim();
     const satuan = form.satuan.trim();
-    const stok = Number(form.stok);
     const minimumStok = Number(form.minimumStok);
 
-    if (!namaBarang || !kategori || !satuan || form.stok === "" || form.minimumStok === "") {
+    if (!namaBarang || !kategori || !satuan || form.minimumStok === "") {
       setError("Semua kolom wajib diisi.");
       return;
     }
-    if (![stok, minimumStok].every(Number.isFinite) || stok < 0 || minimumStok < 0 || !Number.isInteger(stok) || !Number.isInteger(minimumStok)) {
-      setError("Stok dan stok minimum harus bilangan bulat nol atau lebih.");
+    if (!Number.isFinite(minimumStok) || minimumStok < 0 || !Number.isInteger(minimumStok)) {
+      setError("Stok minimum harus bilangan bulat nol atau lebih.");
       return;
     }
     if (!editKode && !form.kodeBarang.trim()) {
@@ -123,7 +120,7 @@ export const Produk = () => {
 
     setLoading(true);
     try {
-      const values = { namaBarang, kategori, satuan, harga: "0", stok, minimumStok };
+      const values = { namaBarang, kategori, satuan, harga: "0", minimumStok };
       if (editKode) {
         await updateBarang(editKode, values);
         setToast({ type: "success", message: "Perubahan barang berhasil disimpan." });
@@ -243,9 +240,9 @@ export const Produk = () => {
               <label className="space-y-2 text-sm font-semibold">Satuan
                 <input required value={form.satuan} onChange={(event) => setForm({ ...form, satuan: event.target.value })} className={fieldClass} placeholder="pcs" />
               </label>
-              <label className="space-y-2 text-sm font-semibold">Stok
-                <input required type="number" min="0" step="1" value={form.stok} onChange={(event) => setForm({ ...form, stok: event.target.value })} className={fieldClass} />
-              </label>
+              <p className="text-sm text-slate-600 sm:col-span-2">
+                Stok bertambah lewat menu Barang Masuk.
+              </p>
               <label className="space-y-2 text-sm font-semibold sm:col-span-2">Stok Minimum
                 <input required type="number" min="0" step="1" value={form.minimumStok} onChange={(event) => setForm({ ...form, minimumStok: event.target.value })} className={fieldClass} />
               </label>
