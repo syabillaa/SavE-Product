@@ -5,7 +5,9 @@ Kalau bertentangan dengan AGENTS.md soal frontend, ikuti dokumen ini dan tanyaka
 
 ## 0. Ruang lingkup
 
-- HANYA `apps/web`. Jangan ubah `packages/database`, `.env`, `migrations`, `contract.prisma`.
+- Tahap frontend hanya mengubah `apps/web`. Tahap API memperluas ruang lingkup
+  ke `packages/database/src`. Jangan ubah `.env`, `migrations`, atau
+  `contract.prisma` tanpa izin.
 - Belum menyambung ke API. Semua data memakai data dummy lewat lapisan data (bagian 6) yang
   nanti mudah diganti ke `GET /api/barang` dan endpoint lain.
 - Logika login yang sudah ada (POST /api/auth/login, localStorage token/role/nama) JANGAN diubah;
@@ -68,15 +70,18 @@ menu, route guard, dan menyembunyikan tombol.
 
 | Fitur | admin | kepala_gudang | pemilik |
 |---|---|---|---|
-| Dashboard + grafik | ya | ya | ya |
-| Data Barang | tambah, ubah, hapus | lihat, tambah, ubah (tanpa hapus) | lihat saja (menu "Stok") |
+| Dashboard | ya | ya | ya |
+| Barang | tambah, ubah, hapus | lihat, tambah, ubah, tanpa hapus | Stok, lihat saja, tanpa QR |
 | Supplier | tambah, ubah, hapus | lihat saja | tidak ada menu |
-| Barang Masuk | ya | ya | tidak |
-| Barang Keluar | ya | ya | tidak |
+| Barang Masuk | catat, ubah, hapus | catat, ubah, hapus | tidak |
+| Barang Keluar | catat, ubah, hapus | catat, ubah, hapus | tidak |
 | Scan QR | ya | ya | tidak |
 | Laporan + ekspor | ya | ya | ya |
-| Profil (ubah nama, username, password sendiri) | ya | ya | ya |
-| Notifikasi stok menipis | ya | ya | ya (lihat saja) |
+| Profil | ya | ya | ya |
+| Reset data | ya | tidak | tidak |
+
+Stok barang tidak diedit lewat formulir barang; barang baru dimulai dari stok 0.
+Perubahan stok dilakukan melalui transaksi.
 
 Akses ke halaman tanpa izin: arahkan ke dashboard role-nya. Tombol aksi tanpa izin tidak
 ditampilkan (bukan hanya dinonaktifkan). Ini hanya pengaturan tampilan; keamanan sebenarnya
@@ -97,22 +102,20 @@ tetap di backend nanti.
 
 ## 6. Lapisan data dummy (disiapkan untuk diganti API)
 
-- `src/data/dummy.js`: data deterministik (tanpa Math.random), tandai jelas "DATA CONTOH".
-- 12 barang BRG-001 sampai BRG-012 dengan stok sesuai seed: Mug 20, Dus Mug 15, Kertas Sublim 8,
-  Kertas Foto 230 gsm 12, Kertas Foto 260 gsm 3, Kertas A4 80 gsm 25, Kertas F4 80 gsm 18,
-  Tinta Sublim CMYK 4, Tinta Bulk CMYK 6, Lakban Bening 200y 30, Lakban Fragile 300y 10,
-  Bubble Wrap 5. Harga contoh realistis (angka, rupiah).
-- 3 supplier contoh. Riwayat barang masuk dan keluar selama 3 bulan: September, Oktober, November
-  2026, cukup banyak agar grafik terlihat hidup. Usahakan konsisten: stok akhir November sama dengan
-  stok di atas dan stok tidak pernah negatif di tengah jalan.
+- `src/data/dummy.js`: berisi 12 barang dan 3 supplier. Data memakai lima kategori:
+  Produk Mug, Kertas, Tinta, Lakban, dan Pelindung Paket.
+- Satuan stok adalah pcs, lembar, ml, roll, dan meter. Stok berupa bilangan bulat.
+- Riwayat transaksi dibuat harian dari 1 September sampai 2 Desember 2026 dan
+  saldo transaksi dijaga agar tidak negatif.
+- Harga tetap disimpan sebagai data internal, tetapi tidak ditampilkan di UI.
 - Bentuk data mengikuti contract (camelCase): barang `{kodeBarang, namaBarang, kategori, satuan,
   harga, stok}`; supplier `{kodeSupplier, namaSupplier, kontak, alamat}`; barangMasuk
   `{id, tanggal, kodeBarang, kodeSupplier, jumlah, keterangan, userId}`; barangKeluar
   `{id, tanggal, kodeBarang, jumlah, keterangan, userId}`. (Di backend nanti `harga` berupa string
   Decimal; di UI diubah ke angka.)
 - `DataProvider` (React Context + useReducer) menyimpan semua data dan menyalinnya ke
-  localStorage (`save-product-dummy-v1`) agar tidak hilang saat refresh. Tombol "Reset data contoh"
-  di Profil khusus admin.
+  localStorage (`save-product-dummy-v1`) agar tidak hilang saat refresh. Tombol
+  "Reset data" berada di bagian bawah Profil dan khusus admin.
 - Semua operasi lewat fungsi di `src/services/*.js` yang mengembalikan Promise (misal
   `listBarang()`, `createBarang()`, `catatBarangMasuk()`, `catatBarangKeluar()`), supaya nanti
   isinya cukup diganti `fetch` ke API tanpa mengubah halaman.
@@ -124,15 +127,17 @@ tetap di backend nanti.
 Semua form: validasi di tempat (pesan di bawah kolom), tombol Simpan loading, toast sukses/gagal,
 konfirmasi sebelum hapus, keadaan kosong yang ramah. Semua tabel: pencarian dan urutan sederhana.
 
-- Data Barang (`produk`): tabel (kode, nama, kategori, satuan, harga, stok, status), tambah/ubah
-  lewat modal, hapus sesuai izin. Kolom aksi ada tombol "QR" (bagian 8). Tombol "Cetak semua label QR".
+- Data Barang (`produk`): tabel (kode, nama, kategori, satuan, stok, status), tambah/ubah
+  lewat modal, hapus sesuai izin. Harga internal tidak ditampilkan. Kolom aksi dapat
+  memuat tombol "QR" sesuai izin (bagian 8). Tombol "Cetak semua label QR".
   Kode barang unik dan tidak bisa diubah setelah dibuat.
 - Supplier: tabel dan modal tambah/ubah/hapus (admin). Kepala gudang hanya melihat.
 - Barang Masuk dan Barang Keluar: form (barang, supplier untuk masuk, jumlah, tanggal, keterangan)
-  + riwayat di bawahnya. Aturan stok di bagian 6.
+  + riwayat di bawahnya. Admin dan kepala gudang dapat mengubah atau menghapus riwayat.
+  Mengubah atau menghapus transaksi masuk mengurangi stok sesuai jumlah lama dan ditolak
+  bila hasilnya negatif; mengubah atau menghapus transaksi keluar mengembalikan stok lama.
 - Profil: ubah nama dan username, ganti password (lama, baru, konfirmasi; minimal 8 karakter),
-  avatar inisial. Perubahan nama memperbarui header (dan localStorage `nama`). Karena masih dummy,
-  beri catatan kecil "tersimpan di data contoh sementara".
+  avatar inisial. Perubahan nama memperbarui header (dan localStorage `nama`).
 
 ## 8. QR code
 
@@ -167,16 +172,20 @@ Pustaka grafik: Recharts. Semua grafik responsif, ada tooltip, animasi masuk sin
 dan ringkasan teks untuk pembaca layar. Warna sesuai bagian 1.
 
 Dashboard (semua role, aksi cepat menyesuaikan izin):
-1. Empat kartu statistik: Total Barang, Total Stok, Stok Menipis, Transaksi Bulan Ini.
-2. Grafik batang horizontal "Stok per Barang" (batang merah bila <= 5, garis acuan di 5).
-3. Grafik batang berkelompok "Masuk vs Keluar" 3 bulan.
+1. Kartu statistik mencakup Total Barang, Barang Aman, Stok Menipis, dan Transaksi Bulan Ini.
+2. Grafik batang "Stok per Kategori" dengan pilihan kategori; satuan stok ditampilkan.
+3. Grafik "Masuk vs Keluar" dengan pilihan kategori. Pilihan "Semua" menghitung
+   jumlah transaksi, bukan menjumlahkan stok dari satuan berbeda.
 4. Donut "Kondisi Stok" (aman / menipis / habis).
 5. Daftar "Perlu Restock" dan "Aktivitas Terbaru".
 6. Aksi cepat: Scan QR, Barang Masuk, Barang Keluar (hanya yang diizinkan).
 
 Laporan (semua role):
-- Filter periode (3 bulan terakhir atau pilih bulan) dan filter barang (semua atau beberapa).
-- Grafik garis stok akhir per bulan per barang terpilih; grafik batang masuk vs keluar.
+- Filter periode, kategori, dan barang (semua atau beberapa).
+- Grafik garis stok akhir per bulan per barang terpilih hanya membandingkan satuan
+  yang sama. Untuk semua kategori, laporan tidak menjumlahkan stok dari satuan berbeda.
+- Grafik batang masuk vs keluar mengikuti kategori terpilih; pilihan "Semua"
+  menunjukkan jumlah transaksi.
 - Tabel ringkasan per barang: stok awal, masuk, keluar, stok akhir, status.
 - Tabel riwayat transaksi. Tombol "Ekspor CSV" dan "Cetak" (CSS print).
 

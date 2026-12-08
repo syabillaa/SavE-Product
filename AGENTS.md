@@ -11,10 +11,32 @@
 - Jangan menambahkan pustaka frontend kecuali yang tercantum dalam spesifikasi. Sebelum memasang dependency, sebutkan perintah `pnpm --filter web add ...`.
 - Tinjau diff dan jelaskan cara pemeriksaan di browser untuk setiap perubahan frontend.
 
-## Status
+## Role dan hak akses
 
-- Dashboard, data barang, supplier, profil, transaksi masuk/keluar, pemindaian QR, dan laporan memakai lapisan data contoh frontend.
-- Halaman laporan menyediakan filter periode/barang, grafik, ringkasan stok, riwayat transaksi, ekspor CSV, dan cetak.
-- Menu laporan tersedia untuk admin, pemilik, dan kepala gudang.
-- Pemeriksaan sumber frontend tidak menemukan nama placeholder lama `Stiker Label Vinyl`, `Kartu Nama`, atau `Mug Magic Hitam`.
-- Data belum tersambung ke API sebagai bagian pekerjaan frontend ini.
+- `admin`: dashboard, barang (tambah, ubah, hapus), supplier (tambah, ubah,
+  hapus), barang masuk/keluar (catat, ubah, hapus), scan QR, laporan dan ekspor,
+  profil, serta reset data.
+- `kepala_gudang`: dashboard, barang (lihat, tambah, ubah, tanpa hapus),
+  supplier (lihat saja), barang masuk/keluar (catat, ubah, hapus), scan QR,
+  laporan dan ekspor, serta profil. Stok tidak boleh diedit lewat formulir barang;
+  barang baru harus dimulai dari stok 0.
+- `pemilik`: dashboard, Stok (lihat saja, tanpa QR), laporan dan ekspor, serta
+  profil.
+- Aturan akses frontend ditetapkan di `apps/web/src/auth/permissions.js`.
+
+## Data
+
+- Frontend memakai data dummy di `apps/web/src/data/dummy.js`. Kategori, satuan,
+  dan stok frontend berbeda dari seed database sampai tahap API-1 selesai.
+
+## Status pekerjaan
+
+- Tampilan semua role selesai dan uji login dengan tiga akun sudah dilakukan.
+- Data frontend masih memakai lapisan dummy; pekerjaan API berikutnya direncanakan:
+  API-0 audit, API-1 seed, API-2 baca barang/supplier, API-3 CRUD barang/supplier,
+  API-4 transaksi dengan `db.transaction`, dan API-5 laporan/dashboard/profil.
+
+## Masalah terbuka
+
+- Penggantian password PostgreSQL masih menunggu konfirmasi pengguna.
+- `prisma.config.ts` masih perlu diperiksa.
