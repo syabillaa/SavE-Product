@@ -116,13 +116,46 @@ async function handleBarang(response: ServerResponse) {
   }
 }
 
+async function handleSuppliers(response: ServerResponse) {
+  try {
+    const suppliers = await db.orm.public.Supplier
+      .select("kodeSupplier", "namaSupplier", "kontak", "alamat")
+      .orderBy((item) => item.kodeSupplier.asc())
+      .all();
+
+    sendJson(response, 200, suppliers);
+  } catch (error) {
+    console.error("Failed to query suppliers:", error);
+    sendJson(response, 500, { error: "Could not query suppliers." });
+  }
+}
+
+async function handleSupplier(kodeSupplier: string, response: ServerResponse) {
+  try {
+    const supplier = await db.orm.public.Supplier
+      .where((item) => item.kodeSupplier.eq(kodeSupplier))
+      .select("kodeSupplier", "namaSupplier", "kontak", "alamat")
+      .first();
+
+    if (!supplier) {
+      sendJson(response, 404, { error: "Supplier tidak ditemukan" });
+      return;
+    }
+
+    sendJson(response, 200, supplier);
+  } catch (error) {
+    console.error("Failed to query supplier:", error);
+    sendJson(response, 500, { error: "Could not query supplier." });
+  }
+}
+
 createServer(async (request, response) => {
   const origin = request.headers.origin;
   if (origin) response.setHeader("Vary", "Origin");
 
   if (origin === viteOrigin) {
     response.setHeader("Access-Control-Allow-Origin", viteOrigin);
-    response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS");
     response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   }
 
@@ -153,20 +186,46 @@ createServer(async (request, response) => {
     return;
   }
 
-  const authRequest = request as AuthenticatedRequest;
-  verifyToken(authRequest, response, () => {
-    allowRoles("admin")(authRequest, response, async () => {
-      try {
-        const users = await listUsers();
-        response.writeHead(200, { "content-type": "application/json" });
-        response.end(JSON.stringify({ users }));
-      } catch (error) {
-        console.error("Failed to query users:", error);
-        response.writeHead(500, { "content-type": "application/json" });
-        response.end(JSON.stringify({ error: "Could not query users yet." }));
-      }
+  const supplierMatch = /^\/api\/supplier\/([^/]+)$/.exec(pathname);
+  if (
+    request.method === "GET" &&
+    (pathname === "/api/supplier" || supplierMatch)
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin", "kepala_gudang")(
+        authRequest,
+        response,
+        () => {
+          if (supplierMatch) {
+            void handleSupplier(decodeURIComponent(supplierMatch[1]), response);
+            return;
+          }
+
+          void handleSuppliers(response);
+        },
+      );
     });
-  });
+    return;
+  }
+
+  if (request.method === "GET" && pathname === "/api/users") {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin")(authRequest, response, async () => {
+        try {
+          const users = await listUsers();
+          sendJson(response, 200, { users });
+        } catch (error) {
+          console.error("Failed to query users:", error);
+          sendJson(response, 500, { error: "Could not query users yet." });
+        }
+      });
+    });
+    return;
+  }
+
+  sendJson(response, 404, { error: "Tidak ditemukan" });
 }).listen(port, "0.0.0.0", () => {
   console.log(`Server running at http://localhost:${port}`);
 });

@@ -8,20 +8,25 @@ const users = [
   { nama: "Kepala Gudang", username: "gudang", password: "gudang123", role: "kepala_gudang" },
 ] as const;
 
-// Stok DUMMY, ganti dengan data asli.
 const barangAwal = [
-  { kodeBarang: "BRG-001", namaBarang: "Mug", kategori: "Mug", satuan: "pcs", harga: "0", stok: 20 },
-  { kodeBarang: "BRG-002", namaBarang: "Dus Mug", kategori: "Mug", satuan: "pcs", harga: "0", stok: 15 },
-  { kodeBarang: "BRG-003", namaBarang: "Kertas Sublim", kategori: "Kertas", satuan: "pack", harga: "0", stok: 8 },
-  { kodeBarang: "BRG-004", namaBarang: "Kertas Foto 230 gsm", kategori: "Kertas", satuan: "pack", harga: "0", stok: 12 },
-  { kodeBarang: "BRG-005", namaBarang: "Kertas Foto 260 gsm", kategori: "Kertas", satuan: "pack", harga: "0", stok: 3 },
-  { kodeBarang: "BRG-006", namaBarang: "Kertas A4 80 gsm", kategori: "Kertas", satuan: "rim", harga: "0", stok: 25 },
-  { kodeBarang: "BRG-007", namaBarang: "Kertas F4 80 gsm", kategori: "Kertas", satuan: "rim", harga: "0", stok: 18 },
-  { kodeBarang: "BRG-008", namaBarang: "Tinta Sublim CMYK", kategori: "Tinta", satuan: "set", harga: "0", stok: 4 },
-  { kodeBarang: "BRG-009", namaBarang: "Tinta Bulk CMYK", kategori: "Tinta", satuan: "set", harga: "0", stok: 6 },
-  { kodeBarang: "BRG-010", namaBarang: "Lakban Bening 200y", kategori: "Lakban", satuan: "roll", harga: "0", stok: 30 },
-  { kodeBarang: "BRG-011", namaBarang: "Lakban Fragile 300y", kategori: "Lakban", satuan: "roll", harga: "0", stok: 10 },
-  { kodeBarang: "BRG-012", namaBarang: "Bubble Wrap", kategori: "Packing", satuan: "roll", harga: "0", stok: 5 },
+  { kodeBarang: "BRG-001", namaBarang: "Mug", kategori: "Produk Mug", satuan: "pcs", harga: "0", stok: 5 },
+  { kodeBarang: "BRG-002", namaBarang: "Dus Mug", kategori: "Produk Mug", satuan: "pcs", harga: "0", stok: 35 },
+  { kodeBarang: "BRG-003", namaBarang: "Kertas Sublim", kategori: "Kertas", satuan: "lembar", harga: "0", stok: 85 },
+  { kodeBarang: "BRG-004", namaBarang: "Kertas Foto 230 gsm", kategori: "Kertas", satuan: "lembar", harga: "0", stok: 11 },
+  { kodeBarang: "BRG-005", namaBarang: "Kertas Foto 260 gsm", kategori: "Kertas", satuan: "lembar", harga: "0", stok: 14 },
+  { kodeBarang: "BRG-006", namaBarang: "Kertas A4 80 gsm", kategori: "Kertas", satuan: "lembar", harga: "0", stok: 298 },
+  { kodeBarang: "BRG-007", namaBarang: "Kertas F4 80 gsm", kategori: "Kertas", satuan: "lembar", harga: "0", stok: 736 },
+  { kodeBarang: "BRG-008", namaBarang: "Tinta Sublim CMYK", kategori: "Tinta", satuan: "ml", harga: "0", stok: 53 },
+  { kodeBarang: "BRG-009", namaBarang: "Tinta Bulk CMYK", kategori: "Tinta", satuan: "ml", harga: "0", stok: 152 },
+  { kodeBarang: "BRG-010", namaBarang: "Lakban Bening 200y", kategori: "Lakban", satuan: "roll", harga: "0", stok: 4 },
+  { kodeBarang: "BRG-011", namaBarang: "Lakban Fragile 300y", kategori: "Lakban", satuan: "roll", harga: "0", stok: 3 },
+  { kodeBarang: "BRG-012", namaBarang: "Bubble Wrap", kategori: "Pelindung Paket", satuan: "meter", harga: "0", stok: 23 },
+];
+
+const supplierAwal = [
+  { kodeSupplier: "SUP-001", namaSupplier: "Prima Kemasan", kontak: "081234567801", alamat: "Bandung" },
+  { kodeSupplier: "SUP-002", namaSupplier: "Sumber Kertas", kontak: "081234567802", alamat: "Jakarta" },
+  { kodeSupplier: "SUP-003", namaSupplier: "Warna Teknik", kontak: "081234567803", alamat: "Bekasi" },
 ];
 
 let pendingSeed: Promise<void> | undefined;
@@ -36,11 +41,7 @@ async function runSeed(): Promise<void> {
         ...user,
         password,
       },
-      update: {
-        nama: user.nama,
-        password,
-        role: user.role,
-      },
+      update: {},
       conflictOn: { username: user.username },
     });
 
@@ -63,8 +64,22 @@ async function runSeed(): Promise<void> {
         namaBarang: item.namaBarang,
         kategori: item.kategori,
         satuan: item.satuan,
+        harga: item.harga,
+        stok: item.stok,
       },
       conflictOn: { kodeBarang: item.kodeBarang },
+    });
+  }
+
+  for (const supplier of supplierAwal) {
+    await db.orm.public.Supplier.upsert({
+      create: supplier,
+      update: {
+        namaSupplier: supplier.namaSupplier,
+        kontak: supplier.kontak,
+        alamat: supplier.alamat,
+      },
+      conflictOn: { kodeSupplier: supplier.kodeSupplier },
     });
   }
 }
