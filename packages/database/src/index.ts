@@ -16,6 +16,7 @@ const viteOrigin = "http://localhost:5173";
 const maxLoginBodyBytes = 100 * 1024;
 const maxBarangBodyBytes = 100 * 1024;
 const maxSupplierBodyBytes = 100 * 1024;
+const maxTransaksiBodyBytes = 100 * 1024;
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.writeHead(status, { "content-type": "application/json" });
@@ -371,6 +372,212 @@ async function handleDeleteSupplier(
   }
 }
 
+function validTanggal(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
+function validJumlah(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value > 0;
+}
+
+function validKeterangan(value: unknown): value is string | undefined {
+  return value === undefined || (typeof value === "string" && value.length <= 500);
+}
+
+function formatTransaksi<T extends {
+  id: number;
+  tanggal: Date;
+  kodeBarang: string;
+  jumlah: number;
+  keterangan: string | null;
+  userId: number;
+}>(item: T, kodeSupplier?: string) {
+  return {
+    id: item.id,
+    tanggal: item.tanggal.toISOString().slice(0, 10),
+    kodeBarang: item.kodeBarang,
+    ...(kodeSupplier === undefined ? {} : { kodeSupplier }),
+    jumlah: item.jumlah,
+    keterangan: item.keterangan,
+    userId: item.userId,
+  };
+}
+
+async function handleListTransaksi(
+  jenis: "masuk" | "keluar",
+  response: ServerResponse,
+) {
+  try {
+    if (jenis === "masuk") {
+      const rows = await db.orm.public.BarangMasuk
+        .all();
+      rows.sort(
+        (a, b) =>
+          b.tanggal.getTime() - a.tanggal.getTime() ||
+          b.id - a.id,
+      );
+      sendJson(
+        response,
+        200,
+        rows.map((item) => formatTransaksi(item, item.kodeSupplier)),
+      );
+      return;
+    }
+
+    const rows = await db.orm.public.BarangKeluar
+      .all();
+    rows.sort(
+      (a, b) =>
+        b.tanggal.getTime() - a.tanggal.getTime() ||
+        b.id - a.id,
+    );
+    sendJson(response, 200, rows.map((item) => formatTransaksi(item)));
+  } catch (error) {
+    console.error(`Failed to query barang ${jenis}:`, error);
+    sendJson(response, 500, { error: "Tidak dapat mengambil daftar transaksi" });
+  }
+}
+
+async function handleCreateBarangMasuk(
+  request: IncomingMessage,
+  response: ServerResponse,
+  userId: number,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxTransaksiBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (
+    !isRecord(body) ||
+    !validTanggal(body.tanggal) ||
+    !validText(body.kodeBarang, 20) ||
+    !validText(body.kodeSupplier, 20) ||
+    !validJumlah(body.jumlah) ||
+    !validKeterangan(body.keterangan)
+  ) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+
+  const kodeBarang = body.kodeBarang.trim();
+  const kodeSupplier = body.kodeSupplier.trim();
+  try {
+    const result = await db.transaction(async (tx) => {
+      const barang = await tx.orm.public.Barang
+        .where({ kodeBarang })
+        .first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+
+      const supplier = await tx.orm.public.Supplier
+        .where({ kodeSupplier })
+        .first();
+      if (!supplier) throw Object.assign(new Error("Supplier tidak ditemukan"), { status: 404 });
+
+      const updatedBarang = await tx.orm.public.Barang
+        .where({ kodeBarang })
+        .update({ stok: barang.stok + body.jumlah });
+      if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+
+      const transaksi = await tx.orm.public.BarangMasuk.create({
+        tanggal: new Date(`${body.tanggal}T00:00:00.000Z`),
+        kodeBarang,
+        kodeSupplier,
+        jumlah: body.jumlah,
+        keterangan: typeof body.keterangan === "string" && body.keterangan.trim()
+          ? body.keterangan.trim()
+          : null,
+        userId,
+      });
+      return { transaksi, stok: updatedBarang.stok };
+    });
+    sendJson(response, 201, {
+      ...formatTransaksi(result.transaksi, result.transaksi.kodeSupplier),
+      stok: result.stok,
+    });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404) {
+      sendJson(response, 404, { error: error instanceof Error ? error.message : "Data tidak ditemukan" });
+      return;
+    }
+    console.error("Failed to create barang masuk:", error);
+    sendJson(response, 500, { error: "Tidak dapat mencatat barang masuk" });
+  }
+}
+
+async function handleCreateBarangKeluar(
+  request: IncomingMessage,
+  response: ServerResponse,
+  userId: number,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxTransaksiBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (
+    !isRecord(body) ||
+    !validTanggal(body.tanggal) ||
+    !validText(body.kodeBarang, 20) ||
+    !validJumlah(body.jumlah) ||
+    !validKeterangan(body.keterangan)
+  ) {
+    sendJson(response, 400, { error: "Data barang keluar tidak valid" });
+    return;
+  }
+
+  const kodeBarang = body.kodeBarang.trim();
+  try {
+    const result = await db.transaction(async (tx) => {
+      const barang = await tx.orm.public.Barang
+        .where({ kodeBarang })
+        .first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+      if (barang.stok < body.jumlah) {
+        throw Object.assign(
+          new Error(`Stok tidak cukup. Stok sekarang ${barang.stok} ${barang.satuan ?? ""}`.trim()),
+          { status: 409 },
+        );
+      }
+
+      const updatedBarang = await tx.orm.public.Barang
+        .where({ kodeBarang })
+        .update({ stok: barang.stok - body.jumlah });
+      if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+
+      const transaksi = await tx.orm.public.BarangKeluar.create({
+        tanggal: new Date(`${body.tanggal}T00:00:00.000Z`),
+        kodeBarang,
+        jumlah: body.jumlah,
+        keterangan: typeof body.keterangan === "string" && body.keterangan.trim()
+          ? body.keterangan.trim()
+          : null,
+        userId,
+      });
+      return { transaksi, stok: updatedBarang.stok };
+    });
+    sendJson(response, 201, {
+      ...formatTransaksi(result.transaksi),
+      stok: result.stok,
+    });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404 || status === 409) {
+      sendJson(response, status, { error: error instanceof Error ? error.message : "Permintaan ditolak" });
+      return;
+    }
+    console.error("Failed to create barang keluar:", error);
+    sendJson(response, 500, { error: "Tidak dapat mencatat barang keluar" });
+  }
+}
+
 function isLoginBody(value: unknown): value is { username: string; password: string } {
   return (
     typeof value === "object" &&
@@ -506,6 +713,40 @@ createServer(async (request, response) => {
     verifyToken(authRequest, response, () => {
       allowRoles("admin")(authRequest, response, () => {
         void handleCreateSupplier(request, response);
+      });
+    });
+    return;
+  }
+
+  if (
+    request.method === "GET" &&
+    (pathname === "/api/barang-masuk" || pathname === "/api/barang-keluar")
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin", "kepala_gudang")(authRequest, response, () => {
+        void handleListTransaksi(
+          pathname === "/api/barang-masuk" ? "masuk" : "keluar",
+          response,
+        );
+      });
+    });
+    return;
+  }
+
+  if (
+    request.method === "POST" &&
+    (pathname === "/api/barang-masuk" || pathname === "/api/barang-keluar")
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin", "kepala_gudang")(authRequest, response, () => {
+        const userId = authRequest.auth!.id;
+        if (pathname === "/api/barang-masuk") {
+          void handleCreateBarangMasuk(request, response, userId);
+        } else {
+          void handleCreateBarangKeluar(request, response, userId);
+        }
       });
     });
     return;
