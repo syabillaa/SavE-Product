@@ -14,6 +14,7 @@ import { listUsers } from "./prisma/users";
 const port = Number(process.env.PORT ?? 3000);
 const viteOrigin = "http://localhost:5173";
 const maxLoginBodyBytes = 100 * 1024;
+const maxBarangBodyBytes = 100 * 1024;
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.writeHead(status, { "content-type": "application/json" });
@@ -23,13 +24,20 @@ function sendJson(response: ServerResponse, status: number, body: unknown) {
 class PayloadTooLargeError extends Error {}
 
 async function readJsonBody(request: IncomingMessage): Promise<unknown> {
+  return readJsonBodyWithLimit(request, maxLoginBodyBytes);
+}
+
+async function readJsonBodyWithLimit(
+  request: IncomingMessage,
+  maxBytes: number,
+): Promise<unknown> {
   let body = "";
   let size = 0;
 
   for await (const chunk of request) {
     const text = typeof chunk === "string" ? chunk : chunk.toString("utf8");
     size += Buffer.byteLength(text, "utf8");
-    if (size > maxLoginBodyBytes) {
+    if (size > maxBytes) {
       request.resume();
       throw new PayloadTooLargeError();
     }
@@ -37,6 +45,168 @@ async function readJsonBody(request: IncomingMessage): Promise<unknown> {
   }
 
   return JSON.parse(body);
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function validText(value: unknown, maxLength: number): value is string {
+  return typeof value === "string" &&
+    value.trim().length > 0 &&
+    value.trim().length <= maxLength;
+}
+
+function validHarga(value: unknown): value is string {
+  return typeof value === "string" &&
+    /^\d{1,10}(?:\.\d{1,2})?$/.test(value);
+}
+
+function sqlState(error: unknown): string | undefined {
+  if (!isRecord(error)) return undefined;
+  return typeof error.sqlState === "string" ? error.sqlState : undefined;
+}
+
+async function handleCreateBarang(
+  request: IncomingMessage,
+  response: ServerResponse,
+  userId: number,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxBarangBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+
+  if (
+    !isRecord(body) ||
+    !validText(body.kodeBarang, 20) ||
+    !validText(body.namaBarang, 100) ||
+    !validText(body.kategori, 50) ||
+    !validText(body.satuan, 20) ||
+    (body.harga !== undefined && !validHarga(body.harga))
+  ) {
+    sendJson(response, 400, { error: "Data barang tidak valid" });
+    return;
+  }
+
+  const kodeBarang = body.kodeBarang.trim();
+  try {
+    const existing = await db.orm.public.Barang
+      .where({ kodeBarang })
+      .first();
+    if (existing) {
+      sendJson(response, 409, { error: "Kode barang sudah dipakai" });
+      return;
+    }
+
+    const barang = await db.orm.public.Barang.create({
+      kodeBarang,
+      namaBarang: body.namaBarang.trim(),
+      kategori: body.kategori.trim(),
+      satuan: body.satuan.trim(),
+      harga: body.harga === undefined ? "0" : body.harga,
+      stok: 0,
+      userId,
+    });
+    sendJson(response, 201, barang);
+  } catch (error) {
+    if (sqlState(error) === "23505") {
+      sendJson(response, 409, { error: "Kode barang sudah dipakai" });
+      return;
+    }
+    console.error("Failed to create barang:", error);
+    sendJson(response, 500, { error: "Tidak dapat membuat barang" });
+  }
+}
+
+async function handleUpdateBarang(
+  kodeBarang: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxBarangBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Data barang tidak valid" });
+    return;
+  }
+
+  const changes: {
+    namaBarang?: string;
+    kategori?: string;
+    satuan?: string;
+    harga?: string;
+  } = {};
+  for (const field of ["namaBarang", "kategori", "satuan"] as const) {
+    if (field in body) {
+      const limit = field === "namaBarang" ? 100 : field === "kategori" ? 50 : 20;
+      if (!validText(body[field], limit)) {
+        sendJson(response, 400, { error: "Data barang tidak valid" });
+        return;
+      }
+      changes[field] = body[field].trim();
+    }
+  }
+  if ("harga" in body) {
+    if (!validHarga(body.harga)) {
+      sendJson(response, 400, { error: "Data barang tidak valid" });
+      return;
+    }
+    changes.harga = body.harga;
+  }
+  if (Object.keys(changes).length === 0) {
+    const existing = await db.orm.public.Barang.where({ kodeBarang }).first();
+    if (!existing) {
+      sendJson(response, 404, { error: "Barang tidak ditemukan" });
+      return;
+    }
+    sendJson(response, 200, existing);
+    return;
+  }
+
+  try {
+    const barang = await db.orm.public.Barang
+      .where({ kodeBarang })
+      .update(changes);
+    if (!barang) {
+      sendJson(response, 404, { error: "Barang tidak ditemukan" });
+      return;
+    }
+    sendJson(response, 200, barang);
+  } catch (error) {
+    console.error("Failed to update barang:", error);
+    sendJson(response, 500, { error: "Tidak dapat mengubah barang" });
+  }
+}
+
+async function handleDeleteBarang(kodeBarang: string, response: ServerResponse) {
+  try {
+    const barang = await db.orm.public.Barang
+      .where({ kodeBarang })
+      .delete();
+    if (!barang) {
+      sendJson(response, 404, { error: "Barang tidak ditemukan" });
+      return;
+    }
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    if (sqlState(error) === "23503") {
+      sendJson(response, 409, {
+        error: "Barang sudah punya riwayat transaksi dan tidak bisa dihapus",
+      });
+      return;
+    }
+    console.error("Failed to delete barang:", error);
+    sendJson(response, 500, { error: "Tidak dapat menghapus barang" });
+  }
 }
 
 function isLoginBody(value: unknown): value is { username: string; password: string } {
@@ -166,6 +336,35 @@ createServer(async (request, response) => {
   }
 
   const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+  const barangMatch = /^\/api\/barang\/([^/]+)$/.exec(pathname);
+
+  if (request.method === "POST" && pathname === "/api/barang") {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin", "kepala_gudang")(authRequest, response, () => {
+        void handleCreateBarang(request, response, authRequest.auth!.id);
+      });
+    });
+    return;
+  }
+
+  if (barangMatch && ["PATCH", "DELETE"].includes(request.method ?? "")) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      const allowedRoles = request.method === "DELETE"
+        ? allowRoles("admin")
+        : allowRoles("admin", "kepala_gudang");
+      allowedRoles(authRequest, response, () => {
+        const kodeBarang = decodeURIComponent(barangMatch[1]);
+        if (request.method === "PATCH") {
+          void handleUpdateBarang(kodeBarang, request, response);
+        } else {
+          void handleDeleteBarang(kodeBarang, response);
+        }
+      });
+    });
+    return;
+  }
 
   if (request.method === "POST" && pathname === "/api/auth/login") {
     await handleLogin(request, response);
