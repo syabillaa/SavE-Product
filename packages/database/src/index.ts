@@ -15,6 +15,7 @@ const port = Number(process.env.PORT ?? 3000);
 const viteOrigin = "http://localhost:5173";
 const maxLoginBodyBytes = 100 * 1024;
 const maxBarangBodyBytes = 100 * 1024;
+const maxSupplierBodyBytes = 100 * 1024;
 
 function sendJson(response: ServerResponse, status: number, body: unknown) {
   response.writeHead(status, { "content-type": "application/json" });
@@ -209,6 +210,167 @@ async function handleDeleteBarang(kodeBarang: string, response: ServerResponse) 
   }
 }
 
+async function handleCreateSupplier(
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxSupplierBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+
+  if (
+    !isRecord(body) ||
+    !validText(body.kodeSupplier, 20) ||
+    !validText(body.namaSupplier, 100) ||
+    (body.kontak !== undefined &&
+      body.kontak !== null &&
+      (typeof body.kontak !== "string" || body.kontak.length > 20)) ||
+    (body.alamat !== undefined &&
+      body.alamat !== null &&
+      typeof body.alamat !== "string")
+  ) {
+    sendJson(response, 400, { error: "Data supplier tidak valid" });
+    return;
+  }
+
+  const kodeSupplier = body.kodeSupplier.trim();
+  try {
+    const existing = await db.orm.public.Supplier
+      .where({ kodeSupplier })
+      .first();
+    if (existing) {
+      sendJson(response, 409, { error: "Kode supplier sudah dipakai" });
+      return;
+    }
+
+    const supplier = await db.orm.public.Supplier.create({
+      kodeSupplier,
+      namaSupplier: body.namaSupplier.trim(),
+      kontak: typeof body.kontak === "string" && body.kontak.trim()
+        ? body.kontak.trim()
+        : null,
+      alamat: typeof body.alamat === "string" && body.alamat.trim()
+        ? body.alamat.trim()
+        : null,
+    });
+    sendJson(response, 201, supplier);
+  } catch (error) {
+    if (sqlState(error) === "23505") {
+      sendJson(response, 409, { error: "Kode supplier sudah dipakai" });
+      return;
+    }
+    console.error("Failed to create supplier:", error);
+    sendJson(response, 500, { error: "Tidak dapat membuat supplier" });
+  }
+}
+
+async function handleUpdateSupplier(
+  kodeSupplier: string,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxSupplierBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Data supplier tidak valid" });
+    return;
+  }
+
+  const changes: {
+    namaSupplier?: string;
+    kontak?: string | null;
+    alamat?: string | null;
+  } = {};
+  if ("namaSupplier" in body) {
+    if (!validText(body.namaSupplier, 100)) {
+      sendJson(response, 400, { error: "Data supplier tidak valid" });
+      return;
+    }
+    changes.namaSupplier = body.namaSupplier.trim();
+  }
+  if ("kontak" in body) {
+    if (
+      body.kontak !== null &&
+      (typeof body.kontak !== "string" || body.kontak.length > 20)
+    ) {
+      sendJson(response, 400, { error: "Data supplier tidak valid" });
+      return;
+    }
+    changes.kontak = typeof body.kontak === "string" && body.kontak.trim()
+      ? body.kontak.trim()
+      : null;
+  }
+  if ("alamat" in body) {
+    if (body.alamat !== null && typeof body.alamat !== "string") {
+      sendJson(response, 400, { error: "Data supplier tidak valid" });
+      return;
+    }
+    changes.alamat = typeof body.alamat === "string" && body.alamat.trim()
+      ? body.alamat.trim()
+      : null;
+  }
+
+  try {
+    if (Object.keys(changes).length === 0) {
+      const supplier = await db.orm.public.Supplier
+        .where({ kodeSupplier })
+        .first();
+      if (!supplier) {
+        sendJson(response, 404, { error: "Supplier tidak ditemukan" });
+        return;
+      }
+      sendJson(response, 200, supplier);
+      return;
+    }
+
+    const supplier = await db.orm.public.Supplier
+      .where({ kodeSupplier })
+      .update(changes);
+    if (!supplier) {
+      sendJson(response, 404, { error: "Supplier tidak ditemukan" });
+      return;
+    }
+    sendJson(response, 200, supplier);
+  } catch (error) {
+    console.error("Failed to update supplier:", error);
+    sendJson(response, 500, { error: "Tidak dapat mengubah supplier" });
+  }
+}
+
+async function handleDeleteSupplier(
+  kodeSupplier: string,
+  response: ServerResponse,
+) {
+  try {
+    const supplier = await db.orm.public.Supplier
+      .where({ kodeSupplier })
+      .delete();
+    if (!supplier) {
+      sendJson(response, 404, { error: "Supplier tidak ditemukan" });
+      return;
+    }
+    sendJson(response, 200, { ok: true });
+  } catch (error) {
+    if (sqlState(error) === "23503") {
+      sendJson(response, 409, {
+        error: "Supplier sudah punya riwayat barang masuk dan tidak bisa dihapus",
+      });
+      return;
+    }
+    console.error("Failed to delete supplier:", error);
+    sendJson(response, 500, { error: "Tidak dapat menghapus supplier" });
+  }
+}
+
 function isLoginBody(value: unknown): value is { username: string; password: string } {
   return (
     typeof value === "object" &&
@@ -337,6 +499,35 @@ createServer(async (request, response) => {
 
   const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
   const barangMatch = /^\/api\/barang\/([^/]+)$/.exec(pathname);
+  const supplierMatch = /^\/api\/supplier\/([^/]+)$/.exec(pathname);
+
+  if (request.method === "POST" && pathname === "/api/supplier") {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin")(authRequest, response, () => {
+        void handleCreateSupplier(request, response);
+      });
+    });
+    return;
+  }
+
+  if (
+    supplierMatch &&
+    ["PATCH", "DELETE"].includes(request.method ?? "")
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin")(authRequest, response, () => {
+        const kodeSupplier = decodeURIComponent(supplierMatch[1]);
+        if (request.method === "PATCH") {
+          void handleUpdateSupplier(kodeSupplier, request, response);
+        } else {
+          void handleDeleteSupplier(kodeSupplier, response);
+        }
+      });
+    });
+    return;
+  }
 
   if (request.method === "POST" && pathname === "/api/barang") {
     const authRequest = request as AuthenticatedRequest;
@@ -385,7 +576,6 @@ createServer(async (request, response) => {
     return;
   }
 
-  const supplierMatch = /^\/api\/supplier\/([^/]+)$/.exec(pathname);
   if (
     request.method === "GET" &&
     (pathname === "/api/supplier" || supplierMatch)
