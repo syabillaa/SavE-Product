@@ -386,6 +386,12 @@ function validKeterangan(value: unknown): value is string | undefined {
   return value === undefined || (typeof value === "string" && value.length <= 500);
 }
 
+function parseTransaksiId(raw: string): number | null {
+  if (!/^\d+$/.test(raw)) return null;
+  const id = Number(raw);
+  return Number.isSafeInteger(id) && id > 0 ? id : null;
+}
+
 function formatTransaksi<T extends {
   id: number;
   tanggal: Date;
@@ -578,6 +584,259 @@ async function handleCreateBarangKeluar(
   }
 }
 
+async function handleUpdateBarangMasuk(
+  id: number,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxTransaksiBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+  const hasTanggal = "tanggal" in body;
+  const hasJumlah = "jumlah" in body;
+  const hasKeterangan = "keterangan" in body;
+  const hasKodeSupplier = "kodeSupplier" in body;
+  if (hasTanggal && !validTanggal(body.tanggal)) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+  if (hasJumlah && !validJumlah(body.jumlah)) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+  if (hasKeterangan && !validKeterangan(body.keterangan)) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+  if (hasKodeSupplier && !validText(body.kodeSupplier, 20)) {
+    sendJson(response, 400, { error: "Data barang masuk tidak valid" });
+    return;
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existing = await tx.orm.public.BarangMasuk.where({ id }).first();
+      if (!existing) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      const barang = await tx.orm.public.Barang.where({ kodeBarang: existing.kodeBarang }).first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+
+      const nextTanggal = hasTanggal ? (body.tanggal as string) : existing.tanggal.toISOString().slice(0, 10);
+      const nextJumlah = hasJumlah ? (body.jumlah as number) : existing.jumlah;
+      const nextKeterangan = hasKeterangan
+        ? (typeof body.keterangan === "string" && body.keterangan.trim() ? body.keterangan.trim() : null)
+        : existing.keterangan;
+      const nextKodeSupplier = hasKodeSupplier ? (body.kodeSupplier as string).trim() : existing.kodeSupplier;
+
+      if (hasKodeSupplier) {
+        const supplier = await tx.orm.public.Supplier.where({ kodeSupplier: nextKodeSupplier }).first();
+        if (!supplier) throw Object.assign(new Error("Supplier tidak ditemukan"), { status: 404 });
+      }
+
+      const delta = nextJumlah - existing.jumlah;
+      let stokBaru = barang.stok;
+      if (delta !== 0) {
+        stokBaru = barang.stok + delta;
+        if (stokBaru < 0) {
+          throw Object.assign(
+            new Error(`Stok tidak cukup untuk perubahan ini. Stok sekarang ${barang.stok} ${barang.satuan ?? ""}`.trim()),
+            { status: 409 },
+          );
+        }
+        const updatedBarang = await tx.orm.public.Barang
+          .where({ kodeBarang: existing.kodeBarang })
+          .update({ stok: stokBaru });
+        if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+        stokBaru = updatedBarang.stok;
+      }
+
+      const transaksi = await tx.orm.public.BarangMasuk
+        .where({ id })
+        .update({
+          tanggal: new Date(`${nextTanggal}T00:00:00.000Z`),
+          jumlah: nextJumlah,
+          keterangan: nextKeterangan,
+          kodeSupplier: nextKodeSupplier,
+        });
+      if (!transaksi) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      return { transaksi, stok: stokBaru };
+    });
+    sendJson(response, 200, {
+      ...formatTransaksi(result.transaksi, result.transaksi.kodeSupplier),
+      stok: result.stok,
+    });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404 || status === 409) {
+      sendJson(response, status, { error: error instanceof Error ? error.message : "Permintaan ditolak" });
+      return;
+    }
+    console.error("Failed to update barang masuk:", error);
+    sendJson(response, 500, { error: "Tidak dapat mengubah barang masuk" });
+  }
+}
+
+async function handleDeleteBarangMasuk(id: number, response: ServerResponse) {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existing = await tx.orm.public.BarangMasuk.where({ id }).first();
+      if (!existing) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      const barang = await tx.orm.public.Barang.where({ kodeBarang: existing.kodeBarang }).first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+
+      const stokBaru = barang.stok - existing.jumlah;
+      if (stokBaru < 0) {
+        throw Object.assign(
+          new Error("Transaksi tidak bisa dihapus karena stok akan menjadi negatif"),
+          { status: 409 },
+        );
+      }
+
+      const updatedBarang = await tx.orm.public.Barang
+        .where({ kodeBarang: existing.kodeBarang })
+        .update({ stok: stokBaru });
+      if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+
+      const deleted = await tx.orm.public.BarangMasuk.where({ id }).delete();
+      if (!deleted) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      return { stok: updatedBarang.stok };
+    });
+    sendJson(response, 200, { ok: true, stok: result.stok });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404 || status === 409) {
+      sendJson(response, status, { error: error instanceof Error ? error.message : "Permintaan ditolak" });
+      return;
+    }
+    console.error("Failed to delete barang masuk:", error);
+    sendJson(response, 500, { error: "Tidak dapat menghapus barang masuk" });
+  }
+}
+
+async function handleUpdateBarangKeluar(
+  id: number,
+  request: IncomingMessage,
+  response: ServerResponse,
+) {
+  let body: unknown;
+  try {
+    body = await readJsonBodyWithLimit(request, maxTransaksiBodyBytes);
+  } catch {
+    sendJson(response, 400, { error: "Body JSON tidak valid atau terlalu besar" });
+    return;
+  }
+  if (!isRecord(body)) {
+    sendJson(response, 400, { error: "Data barang keluar tidak valid" });
+    return;
+  }
+  const hasTanggal = "tanggal" in body;
+  const hasJumlah = "jumlah" in body;
+  const hasKeterangan = "keterangan" in body;
+  if (hasTanggal && !validTanggal(body.tanggal)) {
+    sendJson(response, 400, { error: "Data barang keluar tidak valid" });
+    return;
+  }
+  if (hasJumlah && !validJumlah(body.jumlah)) {
+    sendJson(response, 400, { error: "Data barang keluar tidak valid" });
+    return;
+  }
+  if (hasKeterangan && !validKeterangan(body.keterangan)) {
+    sendJson(response, 400, { error: "Data barang keluar tidak valid" });
+    return;
+  }
+
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existing = await tx.orm.public.BarangKeluar.where({ id }).first();
+      if (!existing) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      const barang = await tx.orm.public.Barang.where({ kodeBarang: existing.kodeBarang }).first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+
+      const nextTanggal = hasTanggal ? (body.tanggal as string) : existing.tanggal.toISOString().slice(0, 10);
+      const nextJumlah = hasJumlah ? (body.jumlah as number) : existing.jumlah;
+      const nextKeterangan = hasKeterangan
+        ? (typeof body.keterangan === "string" && body.keterangan.trim() ? body.keterangan.trim() : null)
+        : existing.keterangan;
+
+      const delta = nextJumlah - existing.jumlah;
+      let stokBaru = barang.stok;
+      if (delta !== 0) {
+        stokBaru = barang.stok - delta;
+        if (stokBaru < 0) {
+          throw Object.assign(
+            new Error(`Stok tidak cukup untuk perubahan ini. Stok sekarang ${barang.stok} ${barang.satuan ?? ""}`.trim()),
+            { status: 409 },
+          );
+        }
+        const updatedBarang = await tx.orm.public.Barang
+          .where({ kodeBarang: existing.kodeBarang })
+          .update({ stok: stokBaru });
+        if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+        stokBaru = updatedBarang.stok;
+      }
+
+      const transaksi = await tx.orm.public.BarangKeluar
+        .where({ id })
+        .update({
+          tanggal: new Date(`${nextTanggal}T00:00:00.000Z`),
+          jumlah: nextJumlah,
+          keterangan: nextKeterangan,
+        });
+      if (!transaksi) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      return { transaksi, stok: stokBaru };
+    });
+    sendJson(response, 200, {
+      ...formatTransaksi(result.transaksi),
+      stok: result.stok,
+    });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404 || status === 409) {
+      sendJson(response, status, { error: error instanceof Error ? error.message : "Permintaan ditolak" });
+      return;
+    }
+    console.error("Failed to update barang keluar:", error);
+    sendJson(response, 500, { error: "Tidak dapat mengubah barang keluar" });
+  }
+}
+
+async function handleDeleteBarangKeluar(id: number, response: ServerResponse) {
+  try {
+    const result = await db.transaction(async (tx) => {
+      const existing = await tx.orm.public.BarangKeluar.where({ id }).first();
+      if (!existing) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      const barang = await tx.orm.public.Barang.where({ kodeBarang: existing.kodeBarang }).first();
+      if (!barang) throw Object.assign(new Error("Barang tidak ditemukan"), { status: 404 });
+
+      const stokBaru = barang.stok + existing.jumlah;
+      const updatedBarang = await tx.orm.public.Barang
+        .where({ kodeBarang: existing.kodeBarang })
+        .update({ stok: stokBaru });
+      if (!updatedBarang) throw new Error("Barang tidak ditemukan");
+
+      const deleted = await tx.orm.public.BarangKeluar.where({ id }).delete();
+      if (!deleted) throw Object.assign(new Error("Transaksi tidak ditemukan"), { status: 404 });
+      return { stok: updatedBarang.stok };
+    });
+    sendJson(response, 200, { ok: true, stok: result.stok });
+  } catch (error) {
+    const status = isRecord(error) && typeof error.status === "number" ? error.status : 500;
+    if (status === 404) {
+      sendJson(response, 404, { error: error instanceof Error ? error.message : "Transaksi tidak ditemukan" });
+      return;
+    }
+    console.error("Failed to delete barang keluar:", error);
+    sendJson(response, 500, { error: "Tidak dapat menghapus barang keluar" });
+  }
+}
+
 function isLoginBody(value: unknown): value is { username: string; password: string } {
   return (
     typeof value === "object" &&
@@ -707,6 +966,8 @@ createServer(async (request, response) => {
   const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
   const barangMatch = /^\/api\/barang\/([^/]+)$/.exec(pathname);
   const supplierMatch = /^\/api\/supplier\/([^/]+)$/.exec(pathname);
+  const barangMasukMatch = /^\/api\/barang-masuk\/([^/]+)$/.exec(pathname);
+  const barangKeluarMatch = /^\/api\/barang-keluar\/([^/]+)$/.exec(pathname);
 
   if (request.method === "POST" && pathname === "/api/supplier") {
     const authRequest = request as AuthenticatedRequest;
@@ -746,6 +1007,37 @@ createServer(async (request, response) => {
           void handleCreateBarangMasuk(request, response, userId);
         } else {
           void handleCreateBarangKeluar(request, response, userId);
+        }
+      });
+    });
+    return;
+  }
+
+  if (
+    (barangMasukMatch || barangKeluarMatch) &&
+    ["PATCH", "DELETE"].includes(request.method ?? "")
+  ) {
+    const authRequest = request as AuthenticatedRequest;
+    verifyToken(authRequest, response, () => {
+      allowRoles("admin", "kepala_gudang")(authRequest, response, () => {
+        const rawId = decodeURIComponent((barangMasukMatch ?? barangKeluarMatch)![1]);
+        const id = parseTransaksiId(rawId);
+        if (id === null) {
+          sendJson(response, 400, { error: "ID transaksi tidak valid" });
+          return;
+        }
+        if (barangMasukMatch) {
+          if (request.method === "PATCH") {
+            void handleUpdateBarangMasuk(id, request, response);
+          } else {
+            void handleDeleteBarangMasuk(id, response);
+          }
+        } else {
+          if (request.method === "PATCH") {
+            void handleUpdateBarangKeluar(id, request, response);
+          } else {
+            void handleDeleteBarangKeluar(id, response);
+          }
         }
       });
     });
