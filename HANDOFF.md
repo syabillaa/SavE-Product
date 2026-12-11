@@ -22,6 +22,9 @@ Backend (`packages/database/src`, `node:http`, port 3000):
 - `GET /api/barang` (admin, pemilik, kepala_gudang)
 - `GET /api/supplier` dan `GET /api/supplier/:kodeSupplier` (admin, kepala_gudang)
 - `GET /api/users` (admin saja, tanpa password)
+- `POST/PATCH/DELETE /api/barang` (POST/PATCH: admin, kepala_gudang; DELETE: admin; stok selalu 0 saat dibuat dan tidak bisa diubah; hapus ditolak 409 bila punya riwayat)
+- `POST/PATCH/DELETE /api/supplier` (admin saja; hapus ditolak 409 bila dipakai di barang masuk)
+- `GET/POST /api/barang-masuk` dan `GET/POST /api/barang-keluar` (admin, kepala_gudang; stok berubah dalam satu `db.transaction`; keluar ditolak 409 bila stok tidak cukup; `userId` dari token)
 - Route tak dikenal membalas 404 JSON. Seed TIDAK lagi dipanggil dari jalur HTTP.
 - CORS hanya untuk http://localhost:5173 (method sudah termasuk PUT/PATCH/DELETE).
 
@@ -49,21 +52,24 @@ supplier). Seed idempotent. Perintah: `pnpm --filter database seed`.
 - Respons API tidak boleh memuat field password. Harga bertipe Decimal: kirim
   dan terima sebagai string, ubah ke angka di frontend.
 
-## 3. Belum diputuskan
+## 3. Keputusan stok minimum
 
-- `minimumStok` per barang. Frontend sudah memakai `item.minimumStok ?? MIN_STOK`
-  (MIN_STOK = 5), tetapi contract belum punya kolomnya. Rekomendasi: tambah
-  kolom (nilai bawaan 5) karena SRS menyebut stokMinimum. Perubahan contract
-  WAJIB izin pengguna: `contract:emit`, lalu `db:update --dry-run` ditampilkan
-  dulu. Sampai diputuskan, jangan ubah contract.prisma.
+DIPUTUSKAN: batas stok menipis = SATU konstanta `MIN_STOK = 5` untuk semua
+barang. Contract.prisma TIDAK diubah (tidak ada kolom stokMinimum). Di frontend,
+hapus field `minimumStok` dari form Data Barang dan dari data/services, dan
+pakai hanya `MIN_STOK` dari `src/config/stok.js`. Kerjakan ini saat API-2
+frontend. Catatan: SRS menyebut stokMinimum; sesuaikan SRS atau jelaskan bahwa
+batas dibuat tetap 5.
 
 ## 4. Tahap berikutnya (satu per satu)
 
 | Tahap | Isi | Role |
 |---|---|---|
-| API-2 | Data Barang dan Supplier di frontend membaca API (ubah `src/services`, bukan halaman) | sesuai matriks |
-| API-3 | POST/PATCH/DELETE barang dan supplier | barang: admin, kepala_gudang (hapus: admin); supplier: admin |
-| API-4 | Barang masuk/keluar: GET, POST, PATCH, DELETE dengan `db.transaction` | admin, kepala_gudang |
+| API-3 backend | SELESAI: POST/PATCH/DELETE barang dan supplier | sesuai matriks |
+| API-4a backend | SELESAI: GET + POST barang masuk/keluar dengan `db.transaction` | admin, kepala_gudang |
+| API-4b backend | SELESAI (setelah tes lolos dan commit): PATCH + DELETE transaksi masuk/keluar (aturan stok di bagian 2). `kodeBarang` transaksi tidak boleh diubah; `userId` pembuat asli tidak berubah. Pakai model terkuat. | admin, kepala_gudang |
+| API-1D | BERIKUTNYA: skrip `seed-transaksi.ts` memasukkan riwayat 1 Sep - 2 Des 2026 ke database tanpa mengubah stok (sekali jalan, idempotent, menolak bila tabel transaksi sudah berisi data) | - |
+| API-2 frontend | Frontend membaca/menulis barang, supplier, transaksi lewat API (ubah `src/services`, bukan halaman). Ubah `keterangan` null jadi teks kosong; beri awalan BM-/BK- pada id transaksi. | sesuai matriks |
 | API-5 | Dashboard, laporan, profil, kelola user | semua login (profil), admin (user) |
 
 Setiap endpoint WAJIB `verifyToken` + `allowRoles`. Tidak boleh ada endpoint
@@ -104,6 +110,11 @@ ditolak role lain (403), ditolak tanpa token (401), alamat tak dikenal (404).
   terjadi, BERHENTI dan lapor.
 - Riwayat transaksi 3 bulan (Sep-Des 2026) masih hanya di frontend; baru
   dipindah ke database setelah API-4 selesai.
+- Data tes di database: barang `TES-002` (stok 5) dengan transaksi masuk id 1
+  (10), keluar id 1 (4), keluar id 2 (1). Bersihkan lewat endpoint DELETE setelah
+  API-4b selesai (hapus transaksi dulu, lalu barang). Jangan hapus lewat pgAdmin.
+- Aturan "hapus barang ditolak bila punya riwayat" sudah dites untuk kasus
+  tanpa riwayat saja; ulangi setelah ada transaksi nyata.
 
 ## 7. Prompt pembuka untuk sesi baru
 

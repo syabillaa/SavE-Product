@@ -13,6 +13,7 @@
     "contract:emit": "prisma contract emit",
     "db:init": "prisma db init",
     "seed": "tsx --env-file=.env src/prisma/seed.ts",
+    "seed:transaksi": "tsx --env-file=.env src/prisma/seed-transaksi.ts",
     "db:update": "prisma db update",
     "db:verify": "prisma db verify",
     "deploy": "pnpm run build && pnpm run composer:deploy",
